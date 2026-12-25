@@ -1,0 +1,370 @@
+% =============================================================================
+% APPENDIX C: REPRODUCIBILITY
+% The commands of the README in run order, from a clean Ubuntu 24.04 machine
+% to the PDF of this report, and the sources of third-party code.
+% =============================================================================
+
+Phụ lục này liệt kê các lệnh tái lập mọi kết quả của báo cáo, theo đúng thứ tự chạy, từ một máy Ubuntu~24.04 sạch tới tệp PDF của báo cáo. Cùng các lệnh này có trong tệp \texttt{README.md} của package \texttt{coverage\_path\_planning}. Trừ khi ghi khác, mọi lệnh chạy từ thư mục gốc của workspace, tức thư mục chứa \texttt{src/}.
+
+\section{Requirements}
+\label{sec:repro-requirements}
+
+Kho apt của ROS~2 cần được thêm trước theo \href{https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html}{hướng dẫn cài đặt ROS~2 Jazzy}. Các công cụ Python chạy trong một môi trường ảo riêng, để không đụng tới Python của hệ thống mà ROS~2 dùng.
+
+\begin{lstlisting}[style=shell]
+# ROS 2 Jazzy, build tools, C++ libraries and LaTeX (once)
+sudo apt install ros-jazzy-desktop ros-dev-tools \
+    ros-jazzy-ament-cmake-gtest libpcl-dev libeigen3-dev \
+    libyaml-cpp-dev libopenmpi-dev python3-venv \
+    texlive-luatex texlive-latex-extra texlive-science \
+    texlive-fonts-recommended latexmk
+
+# Python tools of the normalisation and statistics scripts (once)
+python3 -m venv ~/.venvs/coverage
+~/.venvs/coverage/bin/pip install numpy scipy matplotlib pillow open3d
+\end{lstlisting}
+
+Các số liệu của Chương~\ref{chap:experiments} và Chương~\ref{chap:extensions} được đo trên máy ở Bảng~\ref{tab:machine}. CPU và RAM được lấy từ tệp \nolinkurl{results/machine.txt} mà script benchmark ghi lúc chạy (Mục~\ref{sec:repro-bench}).
+
+\begin{table}[H]
+\centering
+\caption{Máy đo và phiên bản phần mềm}
+\label{tab:machine}
+\begin{gridtable}{|C{3.2cm}|Z|}
+\gridhead{\colhead{Component} & \colhead{Configuration}}
+\gridblock{
+CPU & Intel Core i7-14700HX, 20 nhân, 28 luồng \\ \hline
+RAM & 24 GB \\ \hline
+Hệ điều hành & Ubuntu 24.04.5 LTS, kernel 7.0.0-44-generic \\ \hline
+Trình biên dịch & GCC 13.3.0, CMake 3.28.3, cấu hình Release (\textit{-O3}), OpenMP \\ \hline
+Thư viện C++ & Eigen 3.4.0, PCL 1.14.0, yaml-cpp 0.8, GoogleTest 1.14, GCOPTER commit \textit{e0444f6} \\ \hline
+Bộ giải & HiGHS 1.16.1 (ILP, LP, DFJ), LKH bản đi kèm FC-Planner \\ \hline
+ROS & ROS~2 Jazzy (rclcpp 28.1.23), RViz~2 chỉ dùng để hiển thị \\ \hline
+Python & 3.12.3, numpy 2.4.6, scipy 1.17.1, matplotlib 3.10.9, open3d 0.19.0 \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+\section{Sources, Build and Unit Tests}
+\label{sec:repro-build}
+
+Mã nguồn của FC-Planner được clone vào \texttt{src/\_fc-planner\_}. Thư mục này cung cấp ba thứ:
+\begin{itemize}
+  \item Mã nguồn LKH.
+  \item Các lưới tam giác của ba mô hình benchmark, đầu vào của bước chuẩn hóa.
+  \item Các đám mây điểm dùng để tính Coverage FC-method.
+\end{itemize}
+
+Script \texttt{install\_deps.sh} chuẩn bị các thư viện trong \texttt{third\_party/} của package và chỉ cần chạy một lần: HiGHS~1.16.1 và LKH được build từ mã nguồn, còn GCOPTER, dùng cho quỹ đạo trơn ở Mục~\ref{sec:trajectory}, chỉ gồm các tệp header. Mỗi tệp test trong \nolinkurl{build/coverage_path_planning/} cũng chạy được riêng, và tham số \texttt{--gtest\_filter} chọn một test case.
+
+\begin{lstlisting}[style=shell]
+git clone https://github.com/ThienNguyen15/Coverage_Path_planning.git \
+    ~/Coverage_Path_Planning
+cd ~/Coverage_Path_Planning                  # workspace root
+git clone https://github.com/HKUST-Aerial-Robotics/FC-Planner.git \
+    src/_fc-planner_
+git -C src/_fc-planner_ checkout 880c202     # commit of this report
+
+source /opt/ros/jazzy/setup.bash
+bash src/coverage_path_planning/scripts/install_deps.sh     # once
+colcon build --packages-select coverage_path_planning       # Release
+source install/setup.bash
+colcon test --packages-select coverage_path_planning
+colcon test-result --verbose    # 71 test cases in 9 programs, 0 failures
+
+# One test binary, or one test case of it
+build/coverage_path_planning/test_tsp
+build/coverage_path_planning/test_visibility \
+    --gtest_filter=Visibility.MatrixColumnsMatchSinglePairs
+\end{lstlisting}
+
+\section{Model Normalisation}
+\label{sec:repro-normalisation}
+
+Các đám mây ô đã chuẩn hóa nằm sẵn trong \texttt{fc\_planner\_models/}, nên bước này chỉ cần chạy lại khi muốn kiểm chứng Bảng~\ref{tab:normalisation}. Script~1 và~4 sinh lại các tệp; script~2 và~5 in kết quả kiểm chứng. Script~4 cũng là nơi loại các ô quay vào lòng ống của Pipe (Mục~\ref{sec:outer-side}).
+
+\begin{lstlisting}[style=shell]
+cd src/coverage_path_planning/point_clouds_models
+PY=~/.venvs/coverage/bin/python3   # python3 with system-wide packages
+$PY 1_prepare_target.py      --meshes pipe christ MBS  # surface
+$PY 2_verify_target.py       --meshes pipe christ MBS  # rays
+$PY 4_make_point_clouds.py   --meshes pipe christ MBS  # cells
+$PY 5_verify_point_clouds.py --meshes pipe christ MBS  # samples
+cd -
+\end{lstlisting}
+
+\section{Benchmarks}
+\label{sec:repro-bench}
+
+Script \texttt{run\_benchmarks.sh} chạy toàn bộ benchmark của Chương~\ref{chap:experiments} và Chương~\ref{chap:extensions}, lần lượt từng benchmark một, để các phép đo thời gian không dùng chung nhân CPU. Mặc định, script chạy mọi nhóm của Bảng~\ref{tab:bench-groups} theo thứ tự trong bảng, rồi ghi kết quả vào \texttt{results/<mô hình>/} của package. Cột Measures ghi mỗi nhóm đo gì, cột Section ghi các mục dùng kết quả của nhóm. Mỗi lần gọi, script ghi thêm cấu hình máy, danh sách nhóm và số seed vào \nolinkurl{results/machine.txt}.
+
+Nhóm \texttt{sim\_camera} chạy trên ba tòa nhà mô phỏng, các nhóm còn lại chạy trên Pipe, Christ và MBS. Nhóm \texttt{main} còn đo thời gian của từng bước, độ chồng lặp, và so sánh tốc độ của naive greedy, lazy greedy và bucket queue trên cùng tập viewpoint lấy mẫu. Mỗi nhóm ghi kết quả dưới tag trùng tên nhóm; riêng các nhóm \texttt{calib}, \texttt{patch\_scaling}, \texttt{ablation}, \mbox{\texttt{enhance\_photo\_speed}} và \mbox{\texttt{enhance\_search\_moves}} chạy nhiều cấu hình, mỗi cấu hình một tag dạng \texttt{<nhóm>\_<cấu hình>}, như \mbox{\texttt{calib\_cone\_angle\_30}} hay \mbox{\texttt{patch\_scaling\_2m}}. Trước khi chạy cần lưu ý hai điểm:
+\begin{itemize}
+  \item Mỗi lần chạy một tag ghi đè các tệp CSV của tag đó trên mô hình đó. Một lần chạy thử với cùng tag, dù chỉ một seed, sẽ xóa kết quả 30 seed đã có, nên mọi lần chạy thử đều ghi ra thư mục khác qua biến \texttt{OUT} hoặc tham số \texttt{--out}.
+  \item Mọi kết quả phải đến từ cùng một mã lập kế hoạch và cùng một máy, vì Bảng~\ref{tab:slopes-measured} và các hình log--log ghép thời gian của nhiều lần chạy. Số liệu của báo cáo đến từ ba lần chạy trên máy ở Bảng~\ref{tab:machine}: hai lần cho các nhóm của kế hoạch cơ sở, một cho Christ, MBS cùng ba tòa nhà mô phỏng và một cho Pipe, rồi một lần cho các nhóm của hai kế hoạch gộp trên cả ba mô hình. Mã lập kế hoạch cơ sở không đổi giữa ba lần: ở cả 30 seed của mỗi mô hình, kế hoạch cơ sở trong nhóm \texttt{enhance} trùng với nhóm \texttt{main} về số viewpoint, độ dài, thời gian bay và độ phủ.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Các nhóm lần chạy của script benchmark, theo thứ tự chạy}
+\label{tab:bench-groups}
+\begin{gridtable}{|C{3.6cm}|Z|C{2.2cm}|C{2.3cm}|}
+\gridhead{\colhead{Group} & \colhead{Measures} & \colhead{Seeds} & \colhead{Section}}
+\gridblock[Basic]{
+\textit{calib} & Tỉ lệ mảnh phủ được, số mảnh mỗi viewpoint nhìn thấy, số viewpoint, độ dài và độ phủ theo góc nón $\gamma$ & 1001--1003 & \ref{sec:calibration} \\ \hline
+\textit{main} & Greedy hoặc ILP, ghép với NN + 2-opt hoặc LKH, ở cỡ vừa; thời gian từng bước, độ chồng lặp, ba cách cài đặt greedy & 1--30 & \ref{sec:instances}, \ref{sec:setcover-results}--\ref{sec:comparison} \\ \hline
+\textit{exact\_gap} & Greedy và các thuật toán tour so với nghiệm tối ưu, ở cỡ nhỏ & 1--30 & \ref{sec:instances}, \ref{sec:setcover-results}, \ref{sec:tour-results} \\ \hline
+\textit{two\_phase} & Cách giải hai pha so với nghiệm tối ưu khi giải gộp & 1--100 & \ref{sec:two-phase-error} \\ \hline
+\textit{patch\_scaling} & Thời gian tầm nhìn, greedy và kế hoạch theo cỡ mảnh & 1--3 & \ref{sec:instances}, \ref{sec:scaling} \\ \hline
+\textit{tour\_scaling} & Thời gian NN, 2-opt, LKH và DFJ theo cỡ tour & 1--5 & \ref{sec:scaling} \\ \hline
+\textit{ablation} & Chiến lược lấy mẫu, số viewpoint lấy mẫu trên mỗi mảnh và cỡ mảnh & 1--30 & \ref{sec:scaling}, \ref{sec:ablation-results} \\ \hline
+\textit{coverage\_map} & Đường bay và cờ phủ của từng ô voxel; đỉnh bộ nhớ của kế hoạch khi không gọi ILP & 1 & \ref{sec:scaling}, \ref{sec:comparison} \\ \hline
+\textit{sim\_camera} & Tỉ lệ mảnh phủ được, lần thử bị loại và độ phủ với camera của mô phỏng & 1001--1003 & \ref{sec:sim-camera} \\ \hline
+}
+\gridblock[Joint, without and with MINCO]{
+\textit{enhance} & Hai kế hoạch gộp và kế hoạch cơ sở của cùng seed, cùng các biến thể bỏ bớt một phần & 1--30 & \ref{sec:flight-model}, \ref{sec:enhance-experiments} \\ \hline
+\textit{enhance\_gap} & Cách giải hai pha và tìm kiếm gộp so với nghiệm tối ưu theo thời gian bay & 1--100 & \ref{sec:joint-exact} \\ \hline
+\textit{enhance\_photo\_speed} & Thời gian bay theo vận tốc tối đa khi chụp & 1--10 & \ref{sec:photo-speed} \\ \hline
+\textit{enhance\_search\_moves} & Thời gian bay theo số bước tìm kiếm & 1--5 & \ref{sec:enhance-experiments} \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+\subsection{Preparation}
+
+Benchmark dùng tệp thực thi trong \nolinkurl{build/}, nên package được build lại trước khi chạy. Kết quả của bản build cũ được chuyển vào \texttt{results\_old/<ngày giờ>/} của package, để các bảng không trộn số liệu của hai bản build. Thư mục này chỉ để lưu trữ, không script nào đọc nó. Khi chưa có \nolinkurl{results/}, lệnh \texttt{mv} chỉ báo lỗi và không ảnh hưởng tới các lệnh sau.
+
+\needspace{8\baselineskip}
+\begin{lstlisting}[style=shell]
+cd ~/Coverage_Path_Planning                  # workspace root
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select coverage_path_planning
+mkdir -p src/coverage_path_planning/results_old
+mv src/coverage_path_planning/results \
+    src/coverage_path_planning/results_old/$(date +%F_%H%M)
+\end{lstlisting}
+
+\subsection{Full Run}
+
+Lệnh dưới đây chạy mọi nhóm của Bảng~\ref{tab:bench-groups} trong một scope của systemd giới hạn 8~GB bộ nhớ. Một benchmark dùng quá nhiều bộ nhớ chỉ dừng riêng benchmark đó, máy không bị treo, và nhờ \texttt{OOMPolicy=continue} script chạy tiếp sang benchmark sau. Lệnh chạy ở tiền cảnh, nên terminal phải mở tới khi chạy xong. Log có một dòng \texttt{[run]} khi mỗi benchmark bắt đầu, một dòng \texttt{[run] FAILED} khi một benchmark lỗi, và kết thúc bằng dòng \texttt{[run] <ngày giờ> done, N failed}. Khi $N = 0$, \nolinkurl{results/} có đủ số liệu cho mọi bảng và hình của Chương~\ref{chap:experiments} và Chương~\ref{chap:extensions}. Trên máy ở Bảng~\ref{tab:machine}, các nhóm từ \texttt{calib} tới \texttt{sim\_camera} mất khoảng 2 giờ 45 phút, và bốn nhóm của hai kế hoạch gộp mất thêm khoảng 1 giờ 40 phút.
+
+\begin{lstlisting}[style=shell]
+systemd-run --user --scope --unit=coverage-bench \
+    -p MemoryMax=8G -p MemorySwapMax=0 -p OOMPolicy=continue \
+    bash src/coverage_path_planning/scripts/run_benchmarks.sh \
+    > run_benchmarks.log 2>&1
+
+# Follow, check or stop it from another terminal
+tail -f run_benchmarks.log
+grep FAILED run_benchmarks.log
+systemctl --user stop coverage-bench.scope
+\end{lstlisting}
+
+\subsection{Partial Runs}
+
+Các biến môi trường ở Bảng~\ref{tab:bench-env} chọn nhóm, mô hình, số seed và thư mục kết quả. Script chạy xong một nhóm trên mọi mô hình rồi mới sang nhóm sau, theo thứ tự trong \texttt{ONLY}.
+
+\begin{table}[H]
+\centering
+\caption{Biến môi trường của script benchmark}
+\label{tab:bench-env}
+\begin{gridtable}{|C{3.0cm}|C{3.6cm}|Z|}
+\gridhead{\colhead{Variable} & \colhead{Default} & \colhead{Meaning}}
+\gridblock{
+\textit{ONLY} & Mọi nhóm & Các nhóm được chạy, theo thứ tự \\ \hline
+\textit{MODELS} & \textit{christ mbs pipe} & Mô hình của mọi nhóm trừ \textit{sim\_camera} \\ \hline
+\textit{SIM\_MODELS} & \textit{mesh1 mesh2 mesh3} & Mô hình của nhóm \textit{sim\_camera} \\ \hline
+\textit{RUNS\_<GROUP>} & Theo Bảng~\ref{tab:bench-groups} & Số seed của nhóm, như \textit{RUNS\_MAIN} \\ \hline
+\textit{OUT} & \textit{results/} của package & Thư mục kết quả và tệp \textit{machine.txt} \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+Các lệnh sau chạy một phần của benchmark trong cùng scope giới hạn bộ nhớ. Kết quả của các nhóm không được chọn giữ nguyên, nên các nhóm của hai kế hoạch gộp có thể chạy bổ sung vào \nolinkurl{results/} đã có:
+
+\begin{lstlisting}[style=shell]
+SCRIPT=src/coverage_path_planning/scripts/run_benchmarks.sh
+SCOPE="systemd-run --user --scope -p MemoryMax=8G"
+SCOPE="$SCOPE -p MemorySwapMax=0 -p OOMPolicy=continue"
+
+# One group on every model, or on one model
+ONLY=main $SCOPE bash $SCRIPT
+ONLY=patch_scaling MODELS=pipe $SCOPE bash $SCRIPT
+
+# The groups of both joint plans on every model
+ENHANCE="enhance enhance_gap enhance_photo_speed enhance_search_moves"
+ONLY="$ENHANCE" $SCOPE bash $SCRIPT
+
+# A quick check with two seeds, written outside results/
+ONLY="main exact_gap" RUNS_MAIN=2 RUNS_EXACT_GAP=2 OUT=/tmp/check \
+    $SCOPE bash $SCRIPT
+
+# One seed of one group, called without the script
+BENCH=build/coverage_path_planning/coverage_bench
+$BENCH --config config/christ.yaml --seed0 7 --runs 1 --tag main \
+    --greedy-variants --overlap --out /tmp/check/christ
+\end{lstlisting}
+
+Khi gọi \texttt{coverage\_bench} trực tiếp, đường dẫn \texttt{config/\ldots} được tính từ thư mục của package, và \texttt{\$BENCH --help} in danh sách đầy đủ các tham số dòng lệnh.
+
+Khi script bị dừng giữa chừng, dòng \texttt{[run]} cuối của log cho biết benchmark đang chạy dở. Mỗi tag được ghi lại từ đầu, nên chỉ cần chạy lại từ benchmark đó trở đi. Ví dụ, với log dừng ở nhóm \texttt{patch\_scaling} của MBS:
+
+\needspace{6\baselineskip}
+\begin{lstlisting}[style=shell]
+ONLY=patch_scaling MODELS="mbs pipe" $SCOPE bash $SCRIPT \
+    >> run_benchmarks.log 2>&1
+ONLY="tour_scaling ablation coverage_map sim_camera $ENHANCE" \
+    $SCOPE bash $SCRIPT >> run_benchmarks.log 2>&1
+\end{lstlisting}
+
+\subsection{Experiments and Report Tables}
+
+Mỗi tag ghi hai tệp \nolinkurl{<tag>_prepare.csv} và \nolinkurl{<tag>_runs.csv}. Khi so sánh naive greedy, lazy greedy và bucket queue, tag ghi thêm tệp \nolinkurl{<tag>_greedy.csv}; nhóm \texttt{coverage\_map} ghi thêm đường bay vào \nolinkurl{coverage_map_plan.csv} và cờ phủ của từng ô vào \nolinkurl{coverage_map_cells.csv}; nhóm \texttt{enhance} ghi thêm hai chuyến bay của seed 1, của Basic và của \textit{Joint, with MINCO (Enhance)}, vào \nolinkurl{enhance_flight.csv}. Bảng~\ref{tab:bench-map} ghi các nhóm mà mỗi bảng và hình số liệu của Chương~\ref{chap:experiments} và Chương~\ref{chap:extensions} cần; mọi bảng và hình trong đó do \texttt{bench\_stats.py} sinh ra. Bảng~\ref{tab:ablation-sampling} so mỗi biến thể với seed 1--30 của \texttt{main}, nên cần cả nhóm \texttt{main}.
+
+Ba nhóm \texttt{enhance\_gap}, \mbox{\texttt{enhance\_photo\_speed}} và \mbox{\texttt{enhance\_search\_moves}} không có bảng riêng. Các con số của chúng chỉ được trích trong phần chữ của Chương~\ref{chap:extensions}, và \texttt{bench\_stats.py} in các con số này ra màn hình. Trong tệp \nolinkurl{enhance_runs.csv}, báo cáo dùng ba loại dòng:
+\begin{itemize}
+  \item \textit{stop}. Kế hoạch Basic.
+  \item \textit{joint\_stop}. Kế hoạch Joint, without MINCO. Thời gian bay và độ dài là hai cột \textit{stop\_time} và \textit{stop\_length}; các cột của quỹ đạo và \textit{trajectory\_ms} không được dùng.
+  \item \textit{joint}. Kế hoạch Joint, with MINCO (Enhance).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Các nhóm mà mỗi bảng và hình số liệu cần}
+\label{tab:bench-map}
+\begin{gridtable}[width=.86\linewidth]{|C{6.4cm}|Z|}
+\gridhead{\colhead{Table or Figure} & \colhead{Groups}}
+\gridblock{
+Bảng~\ref{tab:calibration} & \textit{calib} \\ \hline
+Bảng~\ref{tab:instances} & \textit{main}, \textit{exact\_gap}, \textit{patch\_scaling} \\ \hline
+Bảng~\ref{tab:gap-setcover}, \ref{tab:tour-results} & \textit{main}, \textit{exact\_gap} \\ \hline
+Bảng~\ref{tab:two-phase}, Hình~\ref{fig:two-phase-ratio} & \textit{two\_phase} \\ \hline
+Bảng~\ref{tab:posterior}, \ref{tab:turns}, \ref{tab:overlap}, \ref{tab:ablation-greedy}, \ref{tab:comparison} & \textit{main} \\ \hline
+Bảng~\ref{tab:profile} & \textit{main}, \textit{coverage\_map} \\ \hline
+Bảng~\ref{tab:slopes-measured} & \textit{main}, \textit{patch\_scaling}, \textit{tour\_scaling}, \textit{ablation} \\ \hline
+Hình~\ref{fig:scaling} & \textit{patch\_scaling} \\ \hline
+Hình~\ref{fig:tour-scaling} & \textit{tour\_scaling} \\ \hline
+Bảng~\ref{tab:ablation-sampling}, \ref{tab:ablation-ratio}, \ref{tab:ablation-patch} & \textit{main}, \textit{ablation} \\ \hline
+Hình~\ref{fig:coverage-map} & \textit{coverage\_map} \\ \hline
+Bảng~\ref{tab:enhance-comparison} & \textit{main}, \textit{enhance} \\ \hline
+Hình~\ref{fig:enhance-flight} & \textit{enhance} \\ \hline
+Bảng~\ref{tab:sim-camera} & \textit{sim\_camera} \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+\section{Tables, Figures and Report}
+\label{sec:repro-report}
+
+Script \texttt{bench\_stats.py} đọc \nolinkurl{results/}, ghi các bảng LaTeX hoàn chỉnh vào \nolinkurl{src/report/tables/} và các hình vào \nolinkurl{src/report/figures/}. Bảng chưa có số liệu hiện ô [chờ] trong báo cáo, còn hình chưa có số liệu giữ bản vẽ gần nhất. Script in danh sách tệp đã ghi; khi đủ kết quả, danh sách có 27 tệp, gồm 18 bảng, 6 hình và ba con số cho ghi chú dưới Bảng~\ref{tab:comparison} và Bảng~\ref{tab:enhance-comparison}, và không còn dòng \texttt{[stats] waiting for the benchmark}. Script cũng ghi tên các quỹ đạo không được tính vì quá gần công trình; với số liệu của báo cáo, đó là hai quỹ đạo ở mức \num{0.5}~m/s của nhóm \mbox{\texttt{enhance\_photo\_speed}}. Script \texttt{compile\_report\_latex.sh} biên dịch báo cáo trong một thư mục tạm, chép tệp PDF về \nolinkurl{src/report/}, rồi xóa các tệp phụ của LaTeX, để thư mục báo cáo chỉ còn các tệp nguồn như khi mở trên Overleaf.
+
+\begin{lstlisting}[style=shell]
+PY=~/.venvs/coverage/bin/python3   # python3 with system-wide packages
+$PY src/coverage_path_planning/scripts/bench_stats.py
+bash src/report/compile_report_latex.sh   # Advanced-Algorithms.pdf
+\end{lstlisting}
+
+\section{Display in RViz}
+\label{sec:repro-rviz}
+
+Node \textit{coverage\_viz\_node} bay lại trên RViz một kế hoạch của benchmark. Node đọc cùng tệp cấu hình, gọi cùng thư viện và dùng cùng seed, nên số viewpoint, độ dài đường bay, thời gian bay và độ phủ trên màn hình đúng bằng dòng của seed đó trong kết quả benchmark. Các tham số ở Bảng~\ref{tab:viz-args} chỉ chọn kế hoạch được hiển thị và tốc độ phát, không đổi cấu hình của kế hoạch. Riêng ILP dừng theo giới hạn thời gian, nên hai lần chạy ILP có thể cho hai kế hoạch khác nhau.
+
+\begin{table}[H]
+\centering
+\caption{Tham số của tệp launch}
+\label{tab:viz-args}
+\begin{gridtable}[width=.86\linewidth]{|C{2.6cm}|C{2.6cm}|Z|}
+\gridhead{\colhead{Argument} & \colhead{Default} & \colhead{Meaning}}
+\gridblock{
+\textit{model} & \textit{christ} & Mô hình: \textit{pipe}, \textit{christ}, \textit{mbs}, \textit{mesh1}, \textit{mesh2} hoặc \textit{mesh3} \\ \hline
+\textit{seed} & 1 & Seed của bước lấy mẫu viewpoint \\ \hline
+\textit{set\_cover} & \textit{greedy} & Cách chọn viewpoint: \textit{greedy} hoặc \textit{ilp} \\ \hline
+\textit{tour} & \textit{lkh} & Cách lập tour: \textit{lkh} hoặc \textit{nn\_2opt} \\ \hline
+\textit{enhance} & \textit{false} & Kế hoạch được bay: \textit{false} là Basic, \textit{true} là Joint, with MINCO (Enhance) \\ \hline
+\textit{rate} & 1.0 & Tốc độ phát, 1 là thời gian thực, 0 là tạm dừng \\ \hline
+\textit{rviz} & \textit{true} & Mở RViz cùng node \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+Phần hiển thị chạy theo bốn bước:
+\begin{enumerate}
+  \item Toàn bộ mô hình hiện ra. Lưới nền nằm ở mặt đất, hoặc thấp hơn mọi viewpoint có thể có khi mô hình không có mặt đất, nên không cắt ngang mô hình.
+  \item Đường bay được vẽ dần từ điểm xuất phát tới điểm kết thúc trong 5~s.
+  \item Khung nhìn tiến tới UAV và bám theo nó trong suốt chuyến bay. Khi UAV tới một viewpoint, các ô lần đầu được phủ từ viewpoint đó được tô màu.
+  \item Bay xong, khung nhìn trở về toàn cảnh và các ô chưa được phủ chuyển sang màu đỏ.
+\end{enumerate}
+
+Bảng ở góc màn hình hiện vận tốc tức thời và ba thành phần của nó, đồ thị vận tốc trong 20~s gần nhất, số viewpoint đã qua và độ phủ đã đạt. Mũi tên ở mép trái cửa sổ RViz mở các bảng Displays và Views. Trong Views, khung nhìn \texttt{Free View} cho xoay tự do quanh mô hình, còn \texttt{Follow UAV} trở lại bám theo UAV.
+
+\subsection{Basic}
+
+UAV bay kế hoạch cơ sở theo mô hình thời gian bay ở Mục~\ref{sec:metrics}, với vận tốc tối đa $v_{\max}$ và gia tốc tối đa $a_{\max}$, và dừng hẳn ở mỗi viewpoint, đúng như cách benchmark tính thời gian bay. Các con số trên màn hình khớp với tệp \nolinkurl{main_runs.csv}, hoặc với \nolinkurl{sim_camera_runs.csv} trên ba tòa nhà mô phỏng.
+
+Khi chạy theo thời gian thực, một chuyến bay kéo dài khoảng 37 phút trên Pipe, 7 phút trên Christ và 29 phút trên MBS. Tham số \texttt{rate} đặt tốc độ phát ngay từ lúc mở, như lệnh sau phát nhanh gấp năm lần. Node chỉ dùng để hiển thị, không chạy đồng thời với các phép đo thời gian.
+
+\begin{lstlisting}[style=shell]
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+ros2 launch coverage_path_planning coverage_viz.launch.py \
+    model:=christ seed:=1 set_cover:=greedy tour:=lkh rate:=5.0
+\end{lstlisting}
+
+Lệnh trên chiếm terminal cho tới khi node dừng, nên muốn đổi tốc độ phát trong lúc bay phải mở một terminal thứ hai; giá trị 0 tạm dừng chuyến bay. Với mọi giá trị của \texttt{rate}, vận tốc hiện trên bảng vẫn là vận tốc bay của UAV, không nhân với tốc độ phát.
+
+\begin{lstlisting}[style=shell]
+source /opt/ros/jazzy/setup.bash
+ros2 param set /coverage_viz_node rate 10.0
+\end{lstlisting}
+
+\subsection{Joint, with MINCO (Enhance)}
+\label{sec:repro-rviz-enhance}
+
+Với \texttt{enhance:=true}, node lập kế hoạch cơ sở theo \texttt{set\_cover} và \texttt{tour}, chạy tiếp bước 5a--5c của Chương~\ref{chap:extensions} từ kế hoạch đó, rồi bay \textit{Joint, with MINCO (Enhance)}:
+
+\needspace{8\baselineskip}
+\begin{lstlisting}[style=shell]
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+ros2 launch coverage_path_planning coverage_viz.launch.py \
+    model:=christ seed:=1 set_cover:=greedy tour:=lkh \
+    enhance:=true rate:=5.0
+\end{lstlisting}
+
+So với khi xem kế hoạch cơ sở, phần hiển thị khác ở các điểm sau:
+\begin{itemize}
+  \item \emph{Đường bay.} Đường được vẽ ở bước 2 và được bay ở bước 3 là quỹ đạo trơn của Mục~\ref{sec:trajectory}, không phải đường gấp khúc.
+  \item \emph{Vận tốc.} UAV chụp trong lúc bay và chỉ dừng ở hai đầu của chuyến bay, nên đồ thị vận tốc không về 0 ở mỗi viewpoint. Theo thời gian thực, chuyến bay kéo dài khoảng 23 phút trên Pipe, 4 phút trên Christ và 17 phút trên MBS.
+  \item \emph{Số liệu.} Khi xuất phát từ \textit{greedy} và \textit{lkh}, các con số trên màn hình khớp với dòng \textit{joint} của seed đó trong tệp \nolinkurl{enhance_runs.csv}.
+  \item \emph{Thời gian chờ.} Đường bay chỉ hiện ra khi bước tìm kiếm và bước tối ưu quỹ đạo đã chạy xong. Thời gian chờ này gần bằng Comp. Time của \textit{Joint, with MINCO (Enhance)} trong Bảng~\ref{tab:enhance-comparison}; mô hình đã hiện trên màn hình trong lúc đó.
+\end{itemize}
+
+Muốn so sánh hai kế hoạch của cùng một seed, chạy lần lượt hai lệnh trên, đóng cửa sổ RViz của lệnh trước rồi mới mở lệnh sau. Các ảnh RViz ở Chương~\ref{chap:extensions} và Chương~\ref{chap:conclusion} được chụp theo cách này với seed 1 và \texttt{rate:=10.0}; script \texttt{crop\_rviz.py} trong \nolinkurl{src/report/illustrations/} cắt phần khung nhìn 3D từ ảnh chụp màn hình.
+
+\section{Third-party Code and Data}
+\label{sec:repro-sources}
+
+Theo Mục 5.3 của đề bài, Bảng~\ref{tab:third-party} ghi nguồn của mọi mã nguồn và dữ liệu của bên thứ ba, cùng cách sử dụng. Các phần sau được tự cài đặt trong package, không lấy từ thư viện hay từ mã của các bài báo:
+\begin{itemize}
+  \item \emph{Phương pháp cơ sở.} Lấy mẫu viewpoint, tính tầm nhìn, naive greedy, lazy greedy, bucket queue, pruning, nearest neighbour, 2-opt, MST, double-tree, Held--Karp, mô hình DFJ, lưới thô và các thành phần liên thông của nó, A*, mô hình thời gian bay và bộ giải gộp chính xác.
+  \item \emph{Hai kế hoạch gộp.} Mô hình thời gian bay có góc đổi hướng và góc quay camera, tìm kiếm gộp cùng các bộ đếm viewpoint thừa, lời giải chính xác theo thời gian bay, trường khoảng cách, các hàm phạt của quỹ đạo cùng đạo hàm của chúng, bước giãn thời gian và phép kiểm tra các giới hạn bay.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Mã nguồn và dữ liệu của bên thứ ba}
+\label{tab:third-party}
+\begin{gridtable}{|C{3.3cm}|C{4.6cm}|Z|}
+\gridhead{\colhead{Component} & \colhead{Source} & \colhead{Use}}
+\gridblock{
+LKH & Bản đi kèm kho mã FC-Planner~\cite{fcplanner2024code}, thư mục \textit{solution/LKH} & Biên dịch nguyên bản với cờ \textit{-fcommon}, gọi như chương trình ngoài qua tệp TSPLIB \\ \hline
+HiGHS 1.16.1 & Kho mã HiGHS~\cite{highscode}, thẻ \textit{v1.16.1} & Build tĩnh, gọi qua API C++ cho ILP, LP và DFJ \\ \hline
+GCOPTER & Kho mã GCOPTER~\cite{gcopter2023code}, commit \textit{e0444f6}, giấy phép MIT & Bốn tệp header, không sửa đổi: spline MINCO cùng phép tính gradient của nó, các đoạn đa thức, tìm nghiệm đa thức và L-BFGS \\ \hline
+Eigen, PCL, yaml-cpp, GoogleTest, ROS~2 & Gói apt của Ubuntu và ROS~2 & Thư viện hạ tầng, không sửa đổi \\ \hline
+Coverage FC-method & Mô hình camera và cách tính độ phủ trong mã nguồn FC-Planner~\cite{fcplanner2024code} & Đọc để đối chiếu và viết lại, không chép mã \\ \hline
+Lưới và đám mây điểm của Pipe, Christ, MBS & Thư mục \textit{data/} của kho mã FC-Planner~\cite{fcplanner2024code} & Đầu vào của bước chuẩn hóa và của Coverage FC-method \\ \hline
+Mã nguồn SIP & Kho mã SIP~\cite{sip2015code} & Đọc để lấy góc tới tối đa $\theta_{\max}$, không chép mã \\ \hline
+Mô hình UAV trong RViz & CAD khung X500 V2 của Holybro~\cite{holybrox500}, lưới camera OAK-D Lite của kho PX4-gazebo-models~\cite{px4gazebomodels} và lưới lidar Livox Mid-360 & Ghép và giản lược thành \textit{meshes/x500\_v2.glb}, chỉ dùng để vẽ UAV \\ \hline
+}
+\end{gridtable}
+\end{table}

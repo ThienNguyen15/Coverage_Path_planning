@@ -1,0 +1,539 @@
+% =============================================================================
+% CHAPTER 5: EXPERIMENTS
+% Rubric "Experiments": instances, parameters, protocol, one section per
+% experiment, ablations, comparison with Table I of FC-Planner. Every section
+% gives its question, how it is measured and then the results. The tables and
+% figures come from bench_stats.py, the text quotes their numbers.
+% =============================================================================
+
+Chương này dùng số liệu để kiểm chứng những kết quả đã chứng minh ở Chương~\ref{chap:analysis}, đo ảnh hưởng của từng lựa chọn thiết kế, rồi so kế hoạch với các phương pháp công bố. Mỗi thí nghiệm E1--E5 trả lời một câu hỏi:
+\begin{itemize}
+  \item \emph{E1, set cover.} Greedy chọn thừa bao nhiêu viewpoint so với số ít nhất có thể?
+  \item \emph{E2, tour.} Tour của NN + 2-opt và của LKH dài hơn tour ngắn nhất bao nhiêu?
+  \item \emph{E3, sai số tách hai pha.} Chọn viewpoint trước rồi mới lập tour làm chi phí tăng bao nhiêu so với tối ưu cả hai cùng lúc?
+  \item \emph{E4, đổi hướng và chồng lặp.} Đường bay có bao nhiêu chỗ rẽ gắt, và bao nhiêu phần bề mặt có trong ít nhất hai ảnh?
+  \item \emph{E5, độ phức tạp.} Khi bài toán lớn lên, thời gian tính có tăng đúng theo bậc đã phân tích không, và bước nào tốn thời gian nhất?
+\end{itemize}
+
+Mỗi ablation A1--A4 đổi một lựa chọn thiết kế và giữ nguyên phần còn lại:
+\begin{itemize}
+  \item \emph{A1.} Cách lấy mẫu viewpoint.
+  \item \emph{A2.} Số viewpoint lấy mẫu.
+  \item \emph{A3.} Cách cài đặt greedy.
+  \item \emph{A4.} Cỡ mảnh.
+\end{itemize}
+
+Mục cuối đặt kế hoạch của phương pháp đề xuất cạnh kết quả công bố của SIP, HCPP và FC-Planner. Cấu hình máy đo và các lệnh tái lập nằm ở Phụ lục~\ref{app:reproduce}.
+
+\section{Instances}
+\label{sec:instances}
+
+Thí nghiệm dùng ba mô hình trong bộ dữ liệu của FC-Planner, nơi SIP, HCPP và FC-Planner đều có kết quả công bố~\cite{feng2024fcplanner}. Kế hoạch chỉ phủ mặt ngoài, và UAV không bay vào bên trong công trình:
+\begin{itemize}
+  \item \emph{Pipe.} Hệ ống gồm nhiều đoạn nằm sát nhau, nối bằng mặt bích và bu lông.
+  \item \emph{Christ.} Tượng Christ the Redeemer trên bệ, gọn và ít chỗ khuất.
+  \item \emph{MBS.} Tổ hợp Marina Bay Sands, ba tòa tháp đỡ một sàn dài trên mái.
+\end{itemize}
+
+Bề mặt mỗi mô hình được chia thành các mảnh cạnh $r$ (Định nghĩa~\ref{def:patch}), theo ba cỡ gọi tên theo số mảnh: Small ít mảnh nhất, Large nhiều mảnh nhất (Bảng~\ref{tab:instances}). Mỗi cỡ dùng cho một việc:
+\begin{itemize}
+  \item \emph{Cỡ vừa (Medium): lập kế hoạch bay.} Kế hoạch so với FC-Planner ở Mục~\ref{sec:comparison} và các kế hoạch của Chương~\ref{chap:extensions} đều dùng cỡ này. Mảnh lớn hơn thì phủ thiếu, còn mảnh nhỏ hơn thì tính lâu hơn nhiều mà độ phủ tăng ít (Bảng~\ref{tab:ablation-patch}).
+  \item \emph{Cỡ nhỏ (Small): so greedy với nghiệm tối ưu.} Greedy chọn viewpoint nhanh, nhưng không chắc là ít nhất. ILP tìm được đúng số ít nhất, nhưng chỉ giải xong khi có ít mảnh. Vì vậy, cả hai được chạy trên cỡ này để biết greedy chọn thừa bao nhiêu (Bảng~\ref{tab:gap-setcover}). Tour cũng được so với tour ngắn nhất, do DFJ tìm, theo cách đó (Bảng~\ref{tab:tour-results}).
+  \item \emph{Cỡ lớn (Large): đo thời gian tính khi có nhiều mảnh.} Thời gian được đo trên nhiều cỡ mảnh, để biết khi bài toán lớn lên thì thời gian có tăng đúng như độ phức tạp ở Chương~\ref{chap:analysis} hay không. Large là cỡ có nhiều mảnh nhất (Hình~\ref{fig:scaling}).
+\end{itemize}
+
+Bốn cột cuối của Bảng~\ref{tab:instances} mô tả ma trận tầm nhìn và kết quả của bước lấy mẫu:
+\begin{itemize}
+  \item \emph{$\nnz(A)$.} Số cặp viewpoint và mảnh nhìn thấy nhau. Con số này quyết định thời gian tính tầm nhìn và thời gian của greedy.
+  \item \emph{$\Delta$.} Số mảnh nhiều nhất mà một viewpoint nhìn thấy. Cận của greedy trong Định lý~\ref{thm:greedy} phụ thuộc vào con số này.
+  \item \emph{Coverable Patches.} Phần mảnh có ít nhất một viewpoint nhìn thấy. Phần còn lại không viewpoint nào nhìn thấy, nên greedy hay ILP đều không phủ được.
+  \item \emph{Seeded Patches.} Phần mảnh đặt được camera ngay trước mặt. Tỉ lệ này thấp khi các phần của công trình nằm sát nhau, như ở Pipe. Mảnh còn lại vẫn có thể được viewpoint của mảnh bên cạnh nhìn thấy.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Kích thước của ba cỡ instance trên mỗi mô hình, median qua các seed}
+\label{tab:instances}
+\generatedtable{table_instances}
+\end{table}
+
+\section{Parameters}
+\label{sec:params}
+
+Bảng~\ref{tab:params} ghi các tham số. Nhóm trên lấy từ cấu hình công bố của FC-Planner~\cite{fcplanner2024code}, để hai phương pháp dùng cùng camera và cùng giới hạn bay. Nhóm dưới là của phương pháp đề xuất và được chốt trước khi chạy benchmark; riêng góc nón $\gamma$ được chọn theo số liệu, trình bày ngay sau bảng. Bốn giá trị cần giải thích thêm:
+\begin{itemize}
+  \item \emph{Góc tới tối đa.} FC-Planner không giới hạn góc tới, nên giá trị $60^\circ$ được lấy theo SIP~\cite{sip2015code}. Các cấu hình mẫu của SIP chỉ nhận viewpoint nằm phía trên ba mặt phẳng, mỗi mặt đi qua một cạnh của tam giác và nghiêng $30^\circ$ so với mặt tam giác, tức lệch $60^\circ$ so với pháp tuyến. Ở góc tới $60^\circ$, một đoạn theo phương nghiêng hiện lên ảnh chỉ còn một nửa độ dài so với khi nhìn thẳng.
+  \item \emph{Khoảng cách chụp gần nhất.} Viewpoint luôn cách bề mặt ít nhất $r_{\text{safe}} = 3$~m, nên không cần đặt thêm giới hạn $d_{\min}$.
+  \item \emph{Mặt đất của MBS.} FC-Planner đặt mặt đất ở cao độ $\num{-10.5}$~m, còn báo cáo đặt ở đáy khối đế, thấp hơn khoảng 3~m, như ở bước chuẩn hóa (Mục~\ref{sec:normalisation}).
+  \item \emph{Khoảng trống của đường bay trên Pipe.} Giá trị $r_{\text{path}} = 2$~m, gấp đôi hai mô hình kia, đóng chỗ khuyết của thành ống, nhờ đó UAV không bay vào lòng ống (Mục~\ref{sec:outer-side}).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tham số của camera, giới hạn bay và phương pháp đề xuất}
+\label{tab:params}
+\begin{gridtable}{|C{7.4cm}|Z|Z|Z|}
+\gridhead{\colhead{Parameter} & \colhead{Pipe} & \colhead{Christ} & \colhead{MBS}}
+\gridblock[Camera and Flight Limits of FC-Planner]{
+Trường nhìn ngang và dọc, $\alpha_h \times \alpha_v$ & \multicolumn{3}{c|}{$75^\circ \times 55^\circ$} \\ \hline
+Dải góc ngẩng của gimbal\textsuperscript{a}, $[\varphi_{\min}, \varphi_{\max}]$ & \multicolumn{3}{c|}{$[-85^\circ, 70^\circ]$} \\ \hline
+Tầm chụp, $d_{\max} = d_{\text{FC}}$ (m) & 11 & 8 & 11 \\ \hline
+Khoảng cách đặt viewpoint của FC-Planner (m) & 8 & 6 & 8 \\ \hline
+Khoảng cách an toàn, $r_{\text{safe}}$ (m) & \multicolumn{3}{c|}{3} \\ \hline
+Cao độ mặt đất, $z_g$ (m) & Không có & \num{-1.2718} & \num{-13.4546} \\ \hline
+Độ cao an toàn, $h_{\text{safe}}$ (m) & Không có & \num{1.5} & \num{1.5} \\ \hline
+Điểm cất cánh, $v_0$ (m) & $(0, 0, 0)$ & $(10, 0, 0)$ & $(0, 20, -13)$ \\ \hline
+Vận tốc tối đa, $v_{\max}$ (m/s) & \multicolumn{3}{c|}{2} \\ \hline
+Gia tốc tối đa, $a_{\max}$ (m/s$^2$) & \multicolumn{3}{c|}{1} \\ \hline
+}
+\gridblock[Proposed Method]{
+Góc tới tối đa, $\theta_{\max}$ & \multicolumn{3}{c|}{$60^\circ$} \\ \hline
+Vùng bỏ qua khi xét che khuất, $\delta$ (ô) & \multicolumn{3}{c|}{2} \\ \hline
+Khoảng lấy mẫu, $[d_{\text{lo}}, d_{\text{hi}}]$ (m) & $[\num{5.5};\ \num{9.9}]$ & $[4;\ \num{7.2}]$ & $[\num{5.5};\ \num{9.9}]$ \\ \hline
+Góc nón, $\gamma$ & \multicolumn{3}{c|}{$30^\circ$} \\ \hline
+Số viewpoint lấy mẫu trên mỗi mảnh, $\eta$ & \multicolumn{3}{c|}{2} \\ \hline
+Số lần thử cho mỗi mảnh, $T$ & \multicolumn{3}{c|}{8} \\ \hline
+Cạnh của lưới thô, $g$ (m) & \multicolumn{3}{c|}{1} \\ \hline
+Khoảng trống của đường bay, $r_{\text{path}}$ (m) & 2 & 1 & 1 \\ \hline
+}
+\end{gridtable}
+\gridnote{\textsuperscript{a}Bài báo ghi dải $[-90^\circ, 70^\circ]$; cấu hình trong mã nguồn công bố dùng $[-85^\circ, 70^\circ]$, và báo cáo dùng giá trị này.}
+\end{table}
+
+\subsection{Calibration of the cone angle}
+\label{sec:calibration}
+
+Khi lấy viewpoint cho một mảnh, camera không bắt buộc nhìn thẳng vào mảnh mà được lệch khỏi pháp tuyến tối đa bằng góc nón $\gamma$ (Mục~\ref{sec:sampling}). Nón càng rộng thì:
+\begin{itemize}
+  \item \emph{Càng dễ đặt camera.} Trên Pipe, vị trí ngay trước mặt một mảnh thường cách một đoạn ống khác chưa tới $r_{\text{safe}}$ và bị loại, nên camera phải lệch sang bên mới có chỗ.
+  \item \emph{Ảnh càng xiên.} Mảnh nhìn lệch $45^\circ$ bị co còn 71\,\% theo một chiều, so với 87\,\% khi lệch $30^\circ$. Nhiều phần bề mặt trong ảnh xiên cũng vượt góc tới hoặc khoảng cách cho phép, nên mỗi viewpoint nhìn thấy ít mảnh hơn.
+\end{itemize}
+
+Vì vậy, báo cáo chọn góc nhỏ nhất mà từ đó mở rộng nón nữa cũng không tăng độ phủ đáng kể. Bảng~\ref{tab:calibration} so sánh $10^\circ$, $30^\circ$ và $45^\circ$ trên các seed 1001--1003, nằm ngoài mọi seed của các thí nghiệm:
+\begin{itemize}
+  \item \emph{Từ $10^\circ$ lên $30^\circ$.} Trên Pipe, độ phủ tăng từ \num{84.94} lên \num{86.48}\,\% mà kế hoạch còn dùng ít viewpoint hơn (530 so với 538). Nón $10^\circ$ vì vậy quá hẹp.
+  \item \emph{Từ $30^\circ$ lên $45^\circ$.} Độ phủ chỉ tăng thêm \num{0.77} điểm phần trăm trên Pipe, \num{0.56} điểm trên Christ và \num{0.09} điểm trên MBS, dù Seeded Patches trên Pipe tăng từ \num{69.1} lên \num{74.7}\,\%.
+  \item \emph{Vì sao Seeded Patches tăng nhiều hơn độ phủ.} Cột này đếm các mảnh có viewpoint đặt riêng cho mình, nên camera được lệch nhiều hơn thì cột này tự tăng. Một mảnh không cần viewpoint riêng mới được phủ, vì nó thường đã nằm trong ảnh chụp cho mảnh bên cạnh. Số mảnh thật sự có thêm viewpoint nhìn thấy nằm ở cột Coverable Patches: chỉ tăng từ \num{88.0} lên \num{88.9}\,\% trên Pipe, và không tăng trên hai mô hình kia.
+  \item \emph{Lựa chọn.} Nón $45^\circ$ gần như không phủ thêm, trong khi mỗi viewpoint nhìn thấy ít mảnh hơn trên cả ba mô hình và ảnh xiên hơn. Báo cáo vì vậy giữ $\gamma = 30^\circ$. Ablation A1 đo lại trên 30 seed và cho cùng kết luận (Bảng~\ref{tab:ablation-sampling}).
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Hiệu chỉnh góc nón $\gamma$ ở cỡ vừa, greedy với NN + 2-opt, median qua seed 1001--1003}
+\label{tab:calibration}
+\generatedtable{table_calibration}
+\end{table}
+
+\subsection{Protocol}
+\label{sec:protocol}
+
+Mọi thí nghiệm theo cùng một quy trình:
+\begin{itemize}
+  \item \emph{Một lần chạy.} Mỗi lần chạy dùng một seed và đi qua cả pipeline: lấy mẫu viewpoint, tính ma trận tầm nhìn $A$, chọn viewpoint bằng greedy và bằng ILP trên cùng ma trận đó, lập tour bằng NN + 2-opt và bằng LKH trên mỗi tập viewpoint, rồi tính các chỉ số ở Mục~\ref{sec:metrics}. Các thuật toán nhận cùng dữ liệu vào, nên kết quả khác nhau là do thuật toán.
+  \item \emph{Cấu hình chính.} Greedy với LKH. ILP và NN + 2-opt dùng để đối chiếu. Greedy trong mọi bảng là lazy greedy, trừ ablation A3.
+  \item \emph{Số ngẫu nhiên.} Chỉ bước lấy mẫu và LKH dùng số ngẫu nhiên, cả hai khởi tạo bằng seed của lần chạy. Hai cấu hình cùng seed và cùng cách lấy mẫu dùng chung ma trận $A$, nên được so sánh theo cặp.
+  \item \emph{Số lần chạy.} Cỡ nhỏ, cỡ vừa và các ablation chạy 30 lần, với seed 1--30. Thí nghiệm E3 chạy seed 1--100. Thí nghiệm E5 chạy 3 seed cho mỗi cỡ mảnh và 5 seed cho mỗi cỡ tour.
+  \item \emph{Giới hạn 60~s.} ILP và DFJ chạy tới khi chứng minh được lời giải là tối ưu, việc này có thể mất rất lâu trên bài toán lớn. Mỗi lần giải vì vậy được dừng sau 60~s. Nếu lúc đó chưa chứng minh xong, ILP trả về tập viewpoint nhỏ nhất đã tìm được, và số viewpoint này chưa chắc là ít nhất.
+  \item \emph{Thống kê.} Các bảng ghi median qua các seed. Trong ô có hai dòng, dòng dưới là khoảng tứ phân vị (IQR) $[Q_1; Q_3]$, tức khoảng chứa một nửa số lần chạy nằm ở giữa. Riêng Bảng~\ref{tab:comparison} ghi trung bình, cùng dạng với bảng công bố của FC-Planner, kèm khoảng tin cậy 95\,\% theo phân phối $t$.
+  \item \emph{Đo thời gian.} Các phần song song và bộ giải HiGHS dùng 4 luồng, để kết quả không phụ thuộc số nhân của máy. Mỗi lúc chỉ có một benchmark chạy.
+\end{itemize}
+
+\section{Set Cover Results (E1)}
+\label{sec:setcover-results}
+
+Greedy chọn viewpoint rất nhanh, nhưng có thể chọn thừa. Thí nghiệm này đo greedy dùng nhiều hơn số viewpoint ít nhất bao nhiêu phần trăm, rồi so với mức tối đa mà Định lý~\ref{thm:greedy} cho phép.
+
+Số viewpoint ít nhất do ILP tìm. ILP phải chạy xong mới chắc chắn đúng, mà mỗi lần giải chỉ được 60~s (Mục~\ref{sec:protocol}), nên hai phần của Bảng~\ref{tab:gap-setcover} được đọc khác nhau:
+\begin{itemize}
+  \item \emph{Cỡ nhỏ.} ILP giải xong trong cả 90 lần chạy. Cột ILP là số viewpoint ít nhất, và cột Over ILP là đúng phần greedy chọn thừa.
+  \item \emph{Cỡ vừa.} Hết 60~s, ILP chưa giải xong ở lần chạy nào. Số viewpoint ít nhất vì vậy không biết chính xác, nhưng chắc chắn nằm giữa hai cột của bảng:
+  \begin{itemize}
+    \item Không lớn hơn cột ILP, vì ILP đã tìm được một tập viewpoint phủ đủ với số đó.
+    \item Không nhỏ hơn cột LP Bound, tức cận dưới $\lceil \OPT_{\mathrm{LP}} \rceil$ của Mục~\ref{sec:sc-bounds}. Ở cỡ nhỏ, cột này gần bằng số ít nhất, nên đây là một cận dưới sát.
+  \end{itemize}
+  Phần greedy chọn thừa vì vậy nằm giữa cột Over ILP và cột Over LP Bound.
+  \item \emph{Cột Proven Limit.} Phần thừa tối đa theo Định lý~\ref{thm:greedy}, bằng $H(\Delta) - 1$ với $\Delta$ ở Bảng~\ref{tab:instances}.
+\end{itemize}
+
+Kết quả của Bảng~\ref{tab:gap-setcover}:
+\begin{itemize}
+  \item \emph{Cỡ nhỏ.} Trên Pipe và MBS, greedy gần tối ưu: chỉ chọn thừa \num{4.1} và \num{3.4}\,\%. Trên Christ, phần thừa lớn hơn, \num{16.7}\,\%: greedy chọn 69 viewpoint trong khi chỉ cần 59.
+  \item \emph{Cỡ vừa.} Phần thừa lớn hơn cỡ nhỏ. Trên Pipe, greedy chọn 534 viewpoint. ILP tìm được một tập chỉ có 454 viewpoint, còn cận LP cho biết không tập nào có ít hơn 444. Greedy vì vậy chọn thừa 17--20\,\%. Đọc theo cùng cách, greedy chọn thừa 30--44\,\% trên Christ và 20--27\,\% trên MBS.
+  \item \emph{So với định lý.} Phần thừa lớn nhất trong bảng, \num{44.3}\,\% trên Christ, chỉ bằng một phần mười mức 442\,\% mà định lý cho phép ở đó. Định lý phải đúng cho mọi bài toán set cover, kể cả những bài toán được dựng riêng để greedy chọn thừa nhiều nhất (Mệnh đề~\ref{prop:greedy-tight}), và ba công trình này không thuộc loại đó.
+  \item \emph{Christ có phần thừa lớn nhất ở cả hai cỡ.} Đây cũng là mô hình mà một viewpoint nhìn thấy nhiều mảnh nhất ($\Delta$ lớn nhất), tức nơi định lý cho phép thừa nhiều nhất.
+  \item \emph{Vì sao cấu hình chính vẫn dùng greedy.} ILP cần ít viewpoint hơn nhưng phải chạy trọn 60~s, còn greedy chỉ mất vài mili giây (Bảng~\ref{tab:profile}). Ảnh hưởng của lựa chọn này tới thời gian bay và độ phủ được xét ở Mục~\ref{sec:tour-results}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption[Số viewpoint của greedy và ILP, và phần greedy chọn thừa]{Số viewpoint của greedy và ILP, và phần greedy chọn thừa, median và khoảng tứ phân vị qua 30 seed. ILP dừng sau 60~s}
+\label{tab:gap-setcover}
+\generatedtable{table_gap_setcover}
+\end{table}
+
+\section{Tour Results (E2)}
+\label{sec:tour-results}
+
+Thí nghiệm này trả lời hai câu hỏi: tour của mỗi thuật toán dài hơn tour ngắn nhất bao nhiêu, và nên ghép thuật toán nào của hai pha để lập kế hoạch bay. Câu thứ nhất được đo ở cỡ nhỏ, câu thứ hai ở cỡ vừa.
+
+\subsection{Distance to the shortest tour}
+
+Ở cỡ nhỏ, tour ngắn nhất do DFJ tìm, cũng dừng sau 60~s. Mỗi mô hình có 60 tour cần so: 30 seed, mỗi seed một tập viewpoint của greedy và một của ILP. Các cột của Bảng~\ref{tab:tour-results}a:
+\begin{itemize}
+  \item \emph{Gap.} Phần dài hơn tour ngắn nhất của NN + 2-opt và của double-tree: median, giá trị lớn nhất, và mức tối đa đã chứng minh (Proven Limit) ở~\eqref{eq:nn-twoopt} và Định lý~\ref{thm:double-tree}.
+  \item \emph{DFJ Solved.} Số tour mà DFJ giải xong trong 60~s, tức số tour đã biết độ dài ngắn nhất.
+  \item \emph{LKH Optimal.} Trong số tour đó, số tour mà LKH đạt đúng độ dài ngắn nhất. LKH không có cận lý thuyết, nên chất lượng của nó chỉ biết được qua phép đếm này.
+\end{itemize}
+
+Kết quả ở cỡ nhỏ:
+\begin{itemize}
+  \item \emph{NN + 2-opt dài hơn tour ngắn nhất khoảng 5--6\,\%.} Median là \num{5.65}\,\% trên Pipe, \num{4.95}\,\% trên Christ và \num{5.73}\,\% trên MBS, và không tour nào dài hơn quá 10\,\%. Lý thuyết cho phép tới 250--350\,\%.
+  \item \emph{LKH gần như luôn tìm được tour ngắn nhất.} Trong 173 tour đã biết độ dài ngắn nhất, LKH đạt đúng độ dài đó ở 166 tour. Vì vậy, ở cỡ vừa, tour của LKH được dùng làm mốc.
+  \item \emph{Double-tree có bảo đảm chặt hơn nhưng cho tour dài hơn.} Định lý~\ref{thm:double-tree} bảo đảm tour không dài quá hai lần tour ngắn nhất, chặt hơn cận của NN + 2-opt. Khi chạy thật, tour double-tree dài hơn tour ngắn nhất 31--35\,\%, gấp khoảng sáu lần NN + 2-opt. Cận lý thuyết chỉ nói về trường hợp xấu nhất, không cho biết thuật toán nào cho tour ngắn hơn trên một công trình cụ thể.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption[Kết quả tour, median và khoảng tứ phân vị qua 30 seed]{Kết quả tour, median và khoảng tứ phân vị qua 30 seed. Phần (a) so với tour ngắn nhất, phần (b) so với tour của LKH và cây khung nhỏ nhất}
+\label{tab:tour-results}
+\gridpart{(a) Small Instance}
+\generatedtable{table_tour_optimum}
+\gridpart{(b) Medium Instance}
+\generatedtable{table_tour_results}
+\end{table}
+
+\subsection{Choosing the solvers of the plan}
+
+Ở cỡ vừa, một tour có thể có hơn 500 đỉnh, trong khi DFJ đã mất 19~s ở 200 đỉnh và tăng rất nhanh theo số đỉnh (Hình~\ref{fig:tour-scaling}). Tour ngắn nhất vì vậy không biết được, và Bảng~\ref{tab:tour-results}b dùng hai mốc khác:
+\begin{itemize}
+  \item \emph{Gap to LKH.} So với tour của LKH trên cùng tập viewpoint.
+  \item \emph{Gap to MST.} So với cây khung nhỏ nhất. Không tour nào ngắn hơn mốc này (Bổ đề~\ref{lem:mst}), nên phần dài hơn tour ngắn nhất không bao giờ vượt con số ở cột này.
+\end{itemize}
+
+Kết quả ở cỡ vừa:
+\begin{itemize}
+  \item \emph{LKH hay NN + 2-opt.} Trên cùng tập viewpoint, tour NN + 2-opt dài hơn tour LKH khoảng 5--6\,\%, gần bằng mức đã đo ở cỡ nhỏ. Dùng LKH chỉ tốn thêm chưa tới 1~s tính toán. Trên Pipe chẳng hạn, thời gian tính tăng từ \num{1.43} lên \num{2.20}~s, đổi lại đường bay ngắn đi từ \num{2441} xuống \num{2313}~m. Cấu hình chính vì vậy dùng LKH.
+  \item \emph{Greedy hay ILP.} ILP chọn ít viewpoint hơn nên chuyến bay ngắn hơn: trên Pipe, \num{1953}~s so với \num{2195}~s. Đổi lại, kế hoạch mất hơn 60~s để tính, và độ phủ giảm từ \num{86.61} xuống \num{85.86}\,\%. Độ phủ giảm vì set cover chỉ bảo đảm điểm đại diện của mỗi mảnh được nhìn thấy (G1): càng ít viewpoint thì phần còn lại của các mảnh càng ít được nhìn thấy. Christ và MBS cũng cho kết quả như vậy. Cấu hình chính vì vậy dùng greedy.
+  \item \emph{Tour LKH còn cách tour ngắn nhất bao xa.} Tour LKH dài hơn cây khung nhỏ nhất 10--12\,\% theo median, nên dù không biết tour ngắn nhất, tour LKH cũng không dài hơn nó quá mức này.
+\end{itemize}
+
+\section{Two-phase Error (E3)}
+\label{sec:two-phase-error}
+
+Phương pháp đề xuất chọn viewpoint trước rồi mới lập tour, nên có thể chọn những viewpoint tuy ít nhưng nằm xa nhau. Thí nghiệm này đo cách làm đó đắt hơn bao nhiêu so với tối ưu cả hai cùng lúc.
+
+Chi phí của một kế hoạch là $J = L + \lambda |S|$, trong đó $\lambda$ cho biết một viewpoint đáng giá bao nhiêu mét bay. Với giới hạn bay của báo cáo, mỗi lần dừng ở một viewpoint làm UAV chậm lại $v_{\max}/a_{\max} = 2$~s, bằng thời gian bay 4~m, nên $\lambda = 4$~m khi chưa kể thời gian chụp.
+
+\needspace{8\baselineskip}
+\subsection{Error on small pieces}
+
+Phép so được làm như sau:
+\begin{itemize}
+  \item \emph{Bài toán.} Để có nghiệm tối ưu của cả hai pha cùng lúc, phải xét mọi cách chọn viewpoint, nên chỉ làm được trên bài toán rất nhỏ. Mỗi seed cắt một vùng con từ instance cỡ nhỏ, gồm 16 mảnh nằm gần nhau và 20 viewpoint nhìn thấy chúng. Mỗi mô hình có 100 vùng con.
+  \item \emph{Nghiệm hai pha, chi phí $J_2$.} ILP chọn tập viewpoint nhỏ nhất, rồi tour ngắn nhất được lập trên tập đó. Cả hai pha đều tối ưu, nên phần đắt hơn chỉ do cách tách bài toán.
+  \item \emph{Nghiệm gộp tối ưu, chi phí $J^\star$.} Giá trị $J$ nhỏ nhất trên mọi tập phủ tối tiểu, mỗi tập đi với tour ngắn nhất tính bằng Held--Karp (Bổ đề~\ref{lem:minimal-cover}). Khi $\lambda = 0$, chi phí chỉ còn độ dài tour, và đây là TSP with neighborhoods trên các vùng rời rạc (Mục~\ref{sec:joint}).
+  \item \emph{Cách đọc bảng.} Bảng~\ref{tab:two-phase} ghi tỉ số $J_2/J^\star$: bằng 1 là hai pha đã đạt nghiệm gộp tối ưu, bằng \num{1.05} là đắt hơn 5\,\%. Dòng Optimal ghi tỉ lệ vùng con mà hai pha đạt đúng nghiệm gộp tối ưu.
+\end{itemize}
+
+Kết quả của Bảng~\ref{tab:two-phase} và Hình~\ref{fig:two-phase-ratio}:
+\begin{itemize}
+  \item \emph{Khi chỉ tính độ dài tour ($\lambda = 0$).} Nghiệm hai pha đắt hơn 4--7\,\% theo median, và đắt hơn 44--51\,\% ở vùng con xấu nhất. Đây là trường hợp bất lợi nhất cho hai pha: pha 1 cố dùng ít viewpoint nhất, trong khi số viewpoint không có trong chi phí. Sai số này xuất hiện dù cả hai pha đều được giải tối ưu, đúng như Mệnh đề~\ref{prop:two-phase}.
+  \item \emph{Khi $\lambda$ lớn.} Số viewpoint chiếm phần lớn chi phí, đúng thứ mà pha 1 tối ưu, nên tỉ số giảm dần về 1. Ở $\lambda = 100$~m, nghiệm hai pha chỉ còn đắt hơn chưa tới 1\,\% theo median và khoảng 3\,\% ở vùng con xấu nhất, đúng như Mệnh đề~\ref{prop:large-lambda}.
+  \item \emph{Vì sao dòng Optimal không lên tới 100\,\%.} Thường có nhiều tập viewpoint cùng nhỏ nhất. ILP trả về một tập bất kỳ trong số đó, không nhất thiết là tập có tour ngắn nhất.
+  \item \emph{Ở mức một lần dừng.} Mức $\lambda = 4$~m nằm giữa hai cột 2 và 5. Ở đó, nghiệm hai pha vẫn đắt hơn khoảng 3--4\,\% theo median và 20--33\,\% ở vùng con xấu nhất. Đây là phần mà việc tối ưu cả hai cùng lúc ở Chương~\ref{chap:extensions} nhắm tới.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tỉ số $J_2/J^\star$ giữa chi phí của nghiệm hai pha và của nghiệm gộp tối ưu, $J = L + \lambda |S|$, trên 100 vùng con của mỗi mô hình}
+\label{tab:two-phase}
+\generatedtable{table_two_phase}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\generatedfigure[0.62\linewidth]{fig_two_phase}
+\caption{Median và khoảng tứ phân vị của tỉ số $J_2/J^\star$ theo $\lambda$}
+\label{fig:two-phase-ratio}
+\end{figure}
+
+\subsection{Bound for the whole model}
+
+Ở cỡ vừa, nghiệm gộp tối ưu không tính được. Mệnh đề~\ref{prop:posterior} vẫn cho một mức trên chắc chắn của $J/J^\star$, tính ngay từ kế hoạch và cận LP (Bảng~\ref{tab:posterior}). Chẳng hạn, giá trị \num{1.25} nghĩa là kế hoạch không đắt hơn nghiệm gộp tối ưu quá 25\,\%.
+\begin{itemize}
+  \item \emph{Khi $\lambda$ lớn, mức này khá chặt.} Ở $\lambda = 100$~m, kế hoạch greedy với LKH không đắt hơn nghiệm gộp tối ưu quá 25\,\% trên Pipe, 52\,\% trên Christ và 33\,\% trên MBS. Dùng ILP thay cho greedy, ba mức này còn 7, 18 và 11\,\%, vì số viewpoint gần cận LP hơn.
+  \item \emph{Khi $\lambda$ nhỏ, mức này rất lỏng.} Cận được tính như thể nghiệm gộp tối ưu không phải bay mét nào, nên không còn ý nghĩa khi đường bay chiếm phần lớn chi phí. Trên Pipe với $\lambda = 5$~m, cận là \num{2.25}, trong khi tỉ số đo được trên các vùng con chỉ khoảng \num{1.03}.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Cận của $J/J^\star$ theo Mệnh đề~\ref{prop:posterior}, $(L + \lambda|S|)/(\lambda \lceil \OPT_{\mathrm{LP}} \rceil)$, ở cỡ vừa, median qua 30 seed}
+\label{tab:posterior}
+\generatedtable{table_posterior}
+\end{table}
+
+\section{Turns and Overlap (E4)}
+\label{sec:turns-overlap}
+
+Hai pha chỉ tối ưu số viewpoint và độ dài tour. Mục này đo hai đặc điểm khác của kế hoạch: số chỗ rẽ gắt, ảnh hưởng tới vận tốc bay, và độ chồng lặp giữa các ảnh, cần cho việc dựng lại mô hình 3D.
+
+\subsection{Turns}
+
+Ở một chỗ rẽ gắt, UAV phải bay chậm hẳn lại. Số chỗ rẽ gắt vì vậy cho biết kế hoạch có hợp để bay liên tục qua các viewpoint hay không. Bảng~\ref{tab:turns} đếm hai loại, theo định nghĩa ở Mục~\ref{sec:metrics}:
+\begin{itemize}
+  \item \emph{Heading Turns.} Số lần hướng bay đổi quá $60^\circ$.
+  \item \emph{Yaw Turns.} Số lần camera phải xoay ngang quá $60^\circ$ giữa hai viewpoint liên tiếp. Total Yaw là tổng góc xoay ngang của camera trên cả tour.
+\end{itemize}
+
+Kết quả của Bảng~\ref{tab:turns}:
+\begin{itemize}
+  \item \emph{Đường bay rẽ gắt rất nhiều.} Với greedy và LKH trên Pipe, UAV rẽ gắt 356 lần khi đi qua 534 viewpoint, tức cứ ba viewpoint thì rẽ gắt ở hai. MBS cũng vậy (276 lần, 411 viewpoint), còn Christ ít hơn một chút (53 lần, 88 viewpoint).
+  \item \emph{Tour ngắn hơn không có nghĩa là ít rẽ hơn.} LKH cho tour ngắn hơn NN + 2-opt, nhưng số chỗ rẽ gần như bằng nhau: 356 và 348 lần trên Pipe, 276 và 266 lần trên MBS. Cả hai bộ giải chỉ tối ưu độ dài, không xét góc rẽ.
+  \item \emph{Ít viewpoint hơn thì ít rẽ hơn.} Khi thay greedy bằng ILP, số chỗ rẽ giảm gần đúng theo số viewpoint: trên Pipe còn 296 lần.
+  \item \emph{Camera xoay nhiều trên Pipe và MBS.} Hai mô hình này gồm nhiều khối nằm cạnh nhau, tour đi xen giữa các khối nên hướng nhìn đổi nhiều. Christ là một khối gọn, tour đi vòng quanh tượng, nên camera chỉ xoay quá $60^\circ$ có 8 lần.
+  \item \emph{Muốn giảm số chỗ rẽ.} Góc rẽ phải có trong chi phí khi lập kế hoạch. Phương pháp đề xuất không có phần này; Chương~\ref{chap:extensions} sẽ thêm vào.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Số lần đổi hướng của kế hoạch ở cỡ vừa, median và khoảng tứ phân vị qua 30 seed. Một lần đổi hướng là một góc đổi quá $60^\circ$}
+\label{tab:turns}
+\generatedtable{table_turns}
+\end{table}
+
+\subsection{Overlap}
+
+Muốn dựng lại mô hình 3D từ ảnh, mỗi điểm trên bề mặt phải có trong ít nhất hai ảnh. Set cover chỉ đòi mỗi mảnh được nhìn thấy một lần. Phần chồng lặp trong Bảng~\ref{tab:overlap} vì vậy không phải do thuật toán bảo đảm, mà có sẵn vì mỗi ảnh chụp rộng hơn các mảnh mà nó được chọn để phủ.
+
+Kết quả của Bảng~\ref{tab:overlap}:
+\begin{itemize}
+  \item \emph{Với greedy, phần lớn bề mặt có trong ít nhất hai ảnh.} Tỉ lệ này là \num{77.2}\,\% trên Pipe, \num{61.1}\,\% trên Christ và \num{69.4}\,\% trên MBS. Phần còn lại, 23--39\,\% bề mặt đã phủ, chỉ có trong một ảnh.
+  \item \emph{Với ILP, chồng lặp ít hơn.} ILP dùng ít viewpoint hơn nên các ảnh ít trùng nhau hơn. Christ giảm nhiều nhất, còn \num{36.7}\,\%.
+  \item \emph{Nếu cần dựng lại mô hình 3D.} Yêu cầu có hai ảnh phải được đưa vào ràng buộc của set cover, vì càng giảm số viewpoint thì phần chồng lặp có sẵn càng ít.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Độ chồng lặp của tập viewpoint ở cỡ vừa, median và khoảng tứ phân vị qua 30 seed}
+\label{tab:overlap}
+\generatedtable{table_overlap}
+\end{table}
+
+\section{Scaling (E5)}
+\label{sec:scaling}
+
+Mục~\ref{sec:complexity} đã suy ra thời gian của từng bước tăng theo bậc nào khi bài toán lớn lên. Thí nghiệm này đo thời gian thật trên nhiều cỡ bài toán để xem các bậc đó có đúng không, rồi tìm bước tốn thời gian nhất.
+
+\subsection{Measured slopes}
+
+Thời gian được vẽ theo cỡ bài toán, cả hai trục theo thang log. Khi thời gian tỉ lệ với lũy thừa bậc $p$ của cỡ bài toán, các điểm nằm trên một đường thẳng có độ dốc $p$. Độ dốc 1 nghĩa là bài toán lớn gấp đôi thì thời gian gấp đôi, độ dốc 2 nghĩa là thời gian gấp bốn. Bảng~\ref{tab:slopes-measured} đặt độ dốc đo được (Slope) cạnh độ dốc suy ra từ lý thuyết (Expected, Bảng~\ref{tab:slopes}). Ba mô hình dùng chung một độ dốc và mỗi mô hình có một hệ số chặn riêng, vì hình dạng công trình làm đổi hằng số chứ không đổi bậc tăng.
+
+Cỡ bài toán được thay đổi theo ba cách:
+\begin{itemize}
+  \item \emph{Số mảnh $m$.} Cạnh của mảnh giảm từ 4 xuống \num{0.5}~m trên Christ, từ 8 xuống 1~m trên Pipe và MBS (Hình~\ref{fig:scaling}).
+  \item \emph{Số viewpoint lấy mẫu $N$.} Bốn giá trị $\eta$ của ablation A2, với số mảnh giữ nguyên.
+  \item \emph{Số đỉnh của tour $k$.} Có 25--\num{1600} đỉnh, lấy ngẫu nhiên từ các viewpoint lấy mẫu. DFJ chỉ chạy tới 200 đỉnh (Hình~\ref{fig:tour-scaling}).
+\end{itemize}
+
+Mọi độ dốc có giá trị kỳ vọng đều được đo gần đúng giá trị đó, lệch không quá \num{0.14}:
+\begin{itemize}
+  \item \emph{Tầm nhìn.} Thời gian tăng gần như tỉ lệ thuận với số viewpoint (\num{0.98}) và gần như theo bình phương số mảnh (\num{1.86}), như lập luận ở Mục~\ref{sec:complexity}: khi mảnh nhỏ đi, cả số viewpoint lẫn số mảnh mà mỗi viewpoint nhìn thấy cùng tăng.
+  \item \emph{Ba độ dốc theo $\nnz$ hơi thấp hơn 1.} Đó là thời gian tầm nhìn (\num{0.90}), naive greedy (\num{0.93}) và bucket queue (\num{0.91}). Mỗi viewpoint còn một phần việc cố định, dù nó nhìn thấy nhiều hay ít mảnh. Ở cỡ nhỏ, mỗi viewpoint chỉ nhìn thấy vài mảnh, nên phần cố định này chiếm nhiều thời gian và làm đường thẳng bớt dốc. Số bước DDA không gồm phần việc đó, và tăng đúng tỉ lệ thuận với $\nnz$ (\num{1.00}).
+  \item \emph{NN và 2-opt.} NN tăng theo bình phương số đỉnh (\num{1.94}). Một lượt 2-opt tăng nhanh hơn một chút (\num{2.11}); phần chênh chỉ thấy ở các tour lớn nhất, phù hợp với việc ma trận khoảng cách khi đó không còn nằm gọn trong bộ nhớ đệm của CPU.
+  \item \emph{2-opt chỉ xét $K = 10$ láng giềng.} Độ dốc \num{1.11}, hơi cao hơn 1, vì mỗi lần đổi cạnh còn phải đảo một đoạn tour, và đoạn này dài thêm khi tour có nhiều đỉnh (Mệnh đề~\ref{prop:twoopt-pass}).
+  \item \emph{Lazy greedy và LKH.} Hai bước này không có giá trị kỳ vọng, vì lý thuyết chỉ cho trường hợp xấu nhất của lazy greedy và không có công thức cho LKH. Đo được \num{0.69} và \num{1.86}.
+\end{itemize}
+
+Hình~\ref{fig:tour-scaling} cũng cho biết nên dùng bộ giải tour nào ở cỡ nào. Với \num{1600} đỉnh, NN và 2-opt chạy xong trong vài chục mili giây, LKH cần \num{5.7}~s, nên cả ba dùng được cho mọi cỡ trong báo cáo. DFJ tăng từ khoảng 10~ms ở 25 đỉnh lên 19~s ở 200 đỉnh, phù hợp với độ phức tạp hàm mũ, nên chỉ dùng làm mốc ở cỡ nhỏ.
+
+\begin{table}[H]
+\centering
+\caption{Độ dốc đo được trên thang log--log, khoảng tin cậy 95\,\% theo phân phối $t$, hệ số $R^2$ tính trong từng mô hình}
+\label{tab:slopes-measured}
+\generatedtable{table_slopes}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\generatedfigure[0.49\linewidth]{fig_vis_scaling}\hfill
+\generatedfigure[0.49\linewidth]{fig_greedy_scaling}
+\caption{Thời gian tính tầm nhìn (a) và thời gian của greedy (b) theo $\nnz$ trên dãy cỡ mảnh, mỗi điểm là một seed. Độ dốc trong chú giải được khớp riêng cho từng chuỗi. Thời gian của naive greedy tăng theo $|S| \cdot \nnz$ nên các điểm của Christ, với $|S|$ nhỏ hơn, nằm thấp hơn hai mô hình kia}
+\label{fig:scaling}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\generatedfigure[0.62\linewidth]{fig_tour_scaling}
+\caption{Thời gian của các bộ giải tour theo số đỉnh $k$, median qua 5 seed và ba mô hình. Số bên phải mỗi đường là thời gian ở cỡ lớn nhất}
+\label{fig:tour-scaling}
+\end{figure}
+
+\subsection{Time per stage}
+
+Bảng~\ref{tab:profile} chia thời gian tính của cấu hình chính theo từng bước. Bảng cũng ghi các bước được đo riêng, một số bộ đếm không phụ thuộc máy đo và đỉnh bộ nhớ.
+
+Kết quả của Bảng~\ref{tab:profile}:
+\begin{itemize}
+  \item \emph{Bước tốn thời gian nhất.} Trên Christ và MBS là lấy mẫu viewpoint, chiếm \num{46.7} và \num{42.6}\,\% thời gian. Trên Pipe là gom mảnh và dựng lưới đường bay, chiếm \num{35.0}\,\%, vì mô hình này có nhiều ô bề mặt nhất và khoảng trống của đường bay lớn gấp đôi.
+  \item \emph{Chọn viewpoint gần như không tốn thời gian.} Greedy cùng pruning chỉ mất 1--3~ms, chưa tới 1\,\% tổng thời gian. Phần lớn thời gian nằm ở các bước hình học, tức gom mảnh, dựng lưới, lấy mẫu và tầm nhìn: khoảng 65\,\% trên Pipe, 90\,\% trên Christ và 70\,\% trên MBS. Phần còn lại gần như là LKH.
+  \item \emph{ILP.} Dùng trọn 60~s trên cả ba mô hình, trong khi cả kế hoạch chính chỉ mất \num{0.2}--\num{2.2}~s.
+  \item \emph{Cạnh bị chắn.} Trên mọi seed, tour của cấu hình chính không có cạnh nào xuyên qua công trình. Tính cả NN + 2-opt và ILP, tour bị chắn nhiều nhất cũng chỉ có 3 cạnh phải bay vòng, và đường bay dài thêm nhiều nhất \num{1.1}\,\%. Cạnh bị chắn nào cũng tìm được đường vòng, đúng như Hệ quả~\ref{cor:repaired-path}.
+  \item \emph{Bộ nhớ.} Kế hoạch chính, đo ở một lần chạy riêng không có ILP, cần 66--219~MB. Khi chạy thêm ILP, đỉnh bộ nhớ lên tới \num{1.4}--\num{3.2}~GB.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption[Thời gian từng bước ở cỡ vừa, median qua 30 seed]{Thời gian từng bước ở cỡ vừa, median qua 30 seed; hai dòng Peak Memory là giá trị lớn nhất}
+\label{tab:profile}
+\generatedtable{table_profile}
+\end{table}
+
+\section{Ablation Results}
+\label{sec:ablation-results}
+
+Mỗi ablation đổi một lựa chọn của cấu hình chính và giữ nguyên phần còn lại, trên cùng các seed, nên chênh lệch đo được là do lựa chọn đó. A1, A2 và A4 xét các bước đứng trước bước lập tour, nên tour được lập bằng NN + 2-opt cho mọi biến thể.
+
+\subsection{Sampling strategy (A1)}
+
+Cấu hình chính đặt camera ngay trước từng mảnh, và thử mỗi mảnh một lượt trước khi lấy thêm viewpoint (seeding). Bảng~\ref{tab:ablation-sampling} so cấu hình này với bốn biến thể:
+\begin{itemize}
+  \item \emph{Uniform Shell.} Vị trí camera được lấy đều trong vùng quanh công trình, không gắn với mảnh nào; camera nhìn về ô gần nhất.
+  \item \emph{No Seeding.} Bỏ lượt seeding, mọi viewpoint đều lấy cho những mảnh chọn ngẫu nhiên.
+  \item \emph{$\gamma = 10^\circ$ và $\gamma = 45^\circ$.} Nón hẹp hơn và rộng hơn, để đo lại lựa chọn ở Mục~\ref{sec:calibration} trên 30 seed.
+\end{itemize}
+
+Kết quả của Bảng~\ref{tab:ablation-sampling}:
+\begin{itemize}
+  \item \emph{Đặt camera theo mảnh có ảnh hưởng lớn nhất.} Với Uniform Shell trên Pipe, lấy mẫu và tính tầm nhìn mất \num{5040}~ms thay vì 663~ms, mà độ phủ vẫn giảm từ \num{86.61} xuống \num{83.81}\,\%. Rất nhiều vị trí ngẫu nhiên không nhìn thấy ô mà camera hướng tới, nên phải thử lại nhiều lần. MBS cũng mất gần 3 điểm phần trăm độ phủ. Christ ít chỗ khuất nên chỉ mất \num{0.3} điểm.
+  \item \emph{Seeding ít ảnh hưởng tới độ phủ, nhưng cần cho bảo đảm lý thuyết.} Khi bỏ seeding, độ phủ trên Pipe chỉ giảm còn \num{86.33}\,\%, và trên hai mô hình kia gần như không đổi. Lượt này vẫn được giữ, vì nhờ nó mỗi mảnh được thử đủ số lần mà Mệnh đề~\ref{prop:sampling-complete} đòi hỏi.
+  \item \emph{Góc nón.} Kết quả khớp với Mục~\ref{sec:calibration}. Trên Pipe, nón $10^\circ$ làm độ phủ giảm còn \num{84.96}\,\%, còn nón $45^\circ$ chỉ tăng lên \num{87.09}\,\%. Trên Christ và MBS, độ phủ thay đổi không quá \num{0.2} điểm.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ablation A1, chiến lược lấy mẫu ở cỡ vừa, median và khoảng tứ phân vị qua 30 seed}
+\label{tab:ablation-sampling}
+\generatedtable{table_ablation_sampling}
+\end{table}
+
+\subsection{Sampled viewpoints per patch (A2)}
+
+Tỉ lệ $\eta$ quyết định số viewpoint lấy mẫu, $N = \eta m$. Càng nhiều viewpoint lấy mẫu thì greedy càng có nhiều lựa chọn, nhưng lấy mẫu và tính tầm nhìn càng lâu. Bảng~\ref{tab:ablation-ratio} so bốn giá trị của $\eta$.
+
+Kết quả của Bảng~\ref{tab:ablation-ratio}:
+\begin{itemize}
+  \item \emph{Tăng $\eta$ từ 2 lên 5 tốn nhiều mà được ít.} Thời gian lấy mẫu và tầm nhìn tăng hơn gấp đôi trên cả ba mô hình. Đổi lại, số viewpoint được chọn chỉ giảm từ 411 xuống 396 trên MBS, từ 88 xuống 84 trên Christ, và không giảm trên Pipe.
+  \item \emph{Độ phủ gần như không đổi.} Giữa $\eta = 2$ và $\eta = 5$, độ phủ chênh chưa tới \num{0.4} điểm phần trăm trên cả ba mô hình.
+  \item \emph{Với $\eta = \num{0.5}$, không đủ viewpoint cho mọi mảnh.} Số viewpoint lấy mẫu chỉ bằng một nửa số mảnh, nên lượt seeding dừng giữa chừng (Seeded Patches chỉ còn 50\,\%) và Mệnh đề~\ref{prop:sampling-complete} không còn áp dụng.
+  \item \emph{Lựa chọn.} Báo cáo dùng $\eta = 2$: mỗi mảnh đều được thử, và lấy mẫu cùng tầm nhìn chưa tới 1~s trên cả ba mô hình.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ablation A2, số viewpoint lấy mẫu trên mỗi mảnh ở cỡ vừa, median và khoảng tứ phân vị qua 30 seed}
+\label{tab:ablation-ratio}
+\generatedtable{table_ablation_candidate_ratio}
+\end{table}
+
+\subsection{Greedy implementation (A3)}
+
+Ba cách cài đặt greedy ở Mục~\ref{sec:setcover} được chạy trên cùng ma trận $A$. Bảng~\ref{tab:ablation-greedy} so thời gian, số lần tính gain và số viewpoint trước và sau bước pruning của từng cách.
+
+Kết quả của Bảng~\ref{tab:ablation-greedy}:
+\begin{itemize}
+  \item \emph{Lazy greedy cho đúng kết quả của naive greedy và nhanh hơn nhiều.} Hai cách chọn cùng dãy viewpoint trên mọi seed, đúng như Mệnh đề~\ref{prop:lazy}. Lazy greedy chỉ tính lại gain khi cần: trên Pipe, khoảng 36 nghìn lần thay vì \num{7.9} triệu lần, nên mất \num{3.00}~ms thay vì \num{100.64}~ms.
+  \item \emph{Bucket queue nhanh nhất nhưng chọn khác.} Trên Pipe, nó chỉ mất \num{1.28}~ms. Khi nhiều viewpoint có cùng gain, nó có thể chọn viewpoint khác, nên tập kết quả khác đi một chút: 528 viewpoint so với 534. Định lý~\ref{thm:greedy} vẫn áp dụng, vì đúng với mọi cách chọn giữa các viewpoint cùng gain.
+  \item \emph{Pruning bỏ thêm được 2--5\,\% số viewpoint.} Trên Pipe, số viewpoint giảm từ 562 xuống 534.
+  \item \emph{Lựa chọn.} Báo cáo dùng lazy greedy, vì nó chọn đúng như greedy gốc. Phần thời gian mà bucket queue tiết kiệm thêm chưa tới 2~ms, rất nhỏ so với thời gian lập cả kế hoạch.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ablation A3, ba cách cài đặt greedy trên cùng ma trận $A$ của cỡ vừa, median và khoảng tứ phân vị qua 30 seed}
+\label{tab:ablation-greedy}
+\generatedtable{table_ablation_greedy}
+\end{table}
+
+\subsection{Patch size (A4)}
+
+Set cover chỉ bảo đảm điểm đại diện của mỗi mảnh được nhìn thấy (G1). Mảnh càng lớn thì càng dễ có phần bị sót, dù điểm đại diện đã được nhìn thấy. Bảng~\ref{tab:ablation-patch} đo ảnh hưởng này bằng cách tăng gấp đôi và giảm một nửa cạnh $r$ so với cỡ vừa.
+
+Kết quả của Bảng~\ref{tab:ablation-patch}:
+\begin{itemize}
+  \item \emph{Mảnh lớn gấp đôi thì phủ thiếu rõ rệt.} Trên Pipe, độ phủ giảm từ \num{86.61} xuống \num{79.50}\,\%. Christ mất \num{4.1} điểm phần trăm và MBS mất \num{6.3} điểm.
+  \item \emph{Mảnh nhỏ một nửa thì tốn nhiều mà phủ thêm ít.} Trên Pipe, độ phủ chỉ tăng lên \num{89.53}\,\%, trong khi số viewpoint tăng từ 534 lên 734 và thời gian tính tăng từ \num{1.4} lên \num{3.4}~s. Christ và MBS thêm \num{1.5} và \num{2.3} điểm.
+  \item \emph{Lựa chọn.} Vì vậy, cỡ vừa được dùng để lập kế hoạch bay.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ablation A4, cỡ mảnh quanh cỡ vừa, median và khoảng tứ phân vị qua 30 seed}
+\label{tab:ablation-patch}
+\generatedtable{table_ablation_patch_size}
+\end{table}
+
+\section{Comparison}
+\label{sec:comparison}
+
+Bảng~\ref{tab:comparison} giữ nguyên các cột và số liệu công bố của SIP, HCPP và FC-Planner~\cite{feng2024fcplanner}, trong đó cột Pre-process cho biết phương pháp có cần xử lý mô hình trước khi lập kế hoạch hay không. Mỗi mô hình có thêm hai dòng Ours. Hai dòng này là cùng một kế hoạch, greedy với LKH ở cỡ vừa, chỉ khác cách tính độ phủ:
+\begin{itemize}
+  \item \emph{Ours, FC-method.} Độ phủ được tính đúng như FC-Planner (Định nghĩa~\ref{def:fc-method}), trên cùng đám mây điểm. Đây là dòng để so với ba phương pháp kia.
+  \item \emph{Ours, $\theta_{\max} = 60^\circ$.} Độ phủ được tính theo chỉ số Coverage của báo cáo, trên mọi ô bề mặt cạnh \num{0.1}~m. Một ô chỉ được tính khi góc tới không quá $60^\circ$ và không bị che.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Phương pháp đề xuất đặt cạnh kết quả công bố trong Bảng~I của FC-Planner~\cite{feng2024fcplanner}}
+\label{tab:comparison}
+\generatedtable{table_comparison}
+\gridnote{Hai dòng Ours ghi trung bình qua 30 seed. Nửa độ rộng của khoảng tin cậy 95\,\% không quá \generatedtable{note_comparison}\,\% giá trị trung bình ở mọi cột, riêng Comp. Time không quá \generatedtable{note_comparison_time}\,\%.}
+\end{table}
+
+Kết quả của Bảng~\ref{tab:comparison}:
+\begin{itemize}
+  \item \emph{Christ: ít viewpoint hơn, đường bay ngắn hơn FC-Planner.} Kế hoạch dùng 88 viewpoint và \num{439.1}~m, so với 111 viewpoint và \num{530.4}~m. Độ phủ FC-method thấp hơn một chút, \num{98.6} so với \num{99.7}\,\%, chủ yếu vì mặt đáy bệ tượng, mặt mà không camera nào chụp được.
+  \item \emph{Pipe và MBS: phủ nhiều hơn nhưng cần nhiều viewpoint hơn.} Độ phủ FC-method là \num{99.8}\,\% trên Pipe và \num{99.7}\,\% trên MBS, so với \num{97.5} và \num{94.0}\,\% của FC-Planner. Đổi lại, kế hoạch dùng hơn gấp đôi số viewpoint, và đường bay dài gấp \num{1.6} lần trên Pipe, \num{1.3} lần trên MBS. Một lý do là kế hoạch phải giữ góc tới không quá $60^\circ$, điều mà FC-Planner không đòi hỏi, nên mỗi viewpoint được tính là phủ ít bề mặt hơn.
+  \item \emph{Vì sao độ phủ của Pipe chỉ còn \num{86.6}\,\% khi giới hạn góc tới.} Khoảng 12\,\% số mảnh của Pipe không có viewpoint nào nhìn thấy ở góc cho phép (Bảng~\ref{tab:instances}). Phần lớn nằm trong các khe hẹp giữa hai mặt bích và quanh bu lông (Hình~\ref{fig:coverage-map}).
+  \item \emph{Thời gian bay.} Trên Christ, kế hoạch bay lâu gần bằng FC-Planner. Trên Pipe và MBS, kế hoạch bay lâu hơn (\num{2199.2}~s so với \num{1033.4}~s, và \num{1738.8}~s so với \num{1178.5}~s), vì có nhiều viewpoint hơn và UAV dừng hẳn ở từng viewpoint. Chương~\ref{chap:extensions} giảm phần thời gian này.
+  \item \emph{SIP và HCPP.} Trên cả ba mô hình, kế hoạch có độ phủ FC-method cao hơn hai phương pháp này, và dùng ít viewpoint hơn SIP nhiều lần.
+  \item \emph{Thời gian tính.} Kế hoạch cần \num{0.2}--\num{2.3}~s, cùng mức với FC-Planner, trong khi HCPP cần 5--17~s và SIP cần 1--4 phút. Các con số được đo trên hai máy khác nhau, nên chỉ so được ở mức này.
+\end{itemize}
+
+\subsection{Two ways to score the coverage}
+\label{sec:coverage-scores}
+
+FC-method chỉ được dùng để so với FC-Planner. Khi lập kế hoạch và đánh giá, báo cáo dùng độ phủ trên voxel có giới hạn góc tới, vì FC-method có ba hạn chế:
+\begin{itemize}
+  \item \emph{Đám mây điểm thưa và không đều.} Trên Pipe, một điểm thường cách điểm gần nó nhất khoảng 53~cm, còn trên Christ là 8~cm. Vùng bị sót nhỏ hơn khoảng cách này không hiện ra trong độ phủ. Mô hình voxel có một ô cho mỗi phần bề mặt cạnh 10~cm trên cả ba mô hình.
+  \item \emph{Không xét góc tới.} Một điểm bị nhìn gần song song với bề mặt vẫn được tính là đã phủ, dù ảnh ở đó rất xiên.
+  \item \emph{Khó phát hiện điểm bị che.} FC-method chỉ biết một điểm bị che khi điểm che nó rơi vào cùng một pixel. Ở khoảng cách 8~m, một pixel chỉ rộng khoảng 2~cm, hẹp hơn nhiều so với khoảng cách giữa các điểm, nên điểm nằm sau một bức tường vẫn lọt qua khe giữa các điểm của bức tường đó.
+\end{itemize}
+
+Mặt đáy bệ tượng Christ là ví dụ rõ nhất. Mặt này áp xuống đất nên không camera nào chụp được, nhưng đám mây điểm của FC-Planner vẫn có điểm ở đó. Với kế hoạch ở Hình~\ref{fig:coverage-map}, FC-method vẫn tính khoảng 72\,\% số điểm này là đã phủ. Số còn lại của mặt đáy chiếm 88\,\% các điểm chưa phủ trên Christ.
+
+\subsection{Other differences between the rows}
+\label{sec:comparison-differences}
+
+Bốn điểm sau cần nhớ khi so các dòng của Bảng~\ref{tab:comparison}:
+\begin{itemize}
+  \item \emph{Máy đo.} Số liệu công bố được đo trên Intel Core i9-13900K~\cite{feng2024fcplanner}, khác máy của báo cáo (Bảng~\ref{tab:machine}), nên thời gian tính chỉ so được về bậc độ lớn. Cột Pre-process của Ours được đánh dấu vì bước chuẩn hóa chạy trước và không nằm trong thời gian tính.
+  \item \emph{Cách bay.} FC-Planner bay liên tục, không dừng ở viewpoint. Kế hoạch của báo cáo dừng hẳn ở mọi viewpoint theo~\eqref{eq:flight-time}, nên trên cùng một đường bay, thời gian bay của báo cáo lớn hơn.
+  \item \emph{SIP.} Số viewpoint của SIP bằng số tam giác của lưới đầu vào, nên SIP đã chạy trên lưới rất thô, chỉ có \num{3078}, \num{787} và \num{1770} tam giác cho Pipe, Christ và MBS, trong khi lưới đi kèm mỗi cảnh có \num{85352}--\num{206684} tam giác (Bảng~\ref{tab:normalisation}). SIP cũng không xét che khuất (Mục~\ref{sec:taxonomy}). Hai điểm này giải thích được phần nào độ phủ thấp của SIP trên Pipe và MBS.
+  \item \emph{HCPP.} Phương pháp này không có mã nguồn công bố, nên số liệu trong bảng đến từ bản cài đặt lại của FC-Planner~\cite{feng2024fcplanner}.
+\end{itemize}
+
+\subsection{Uncovered surface}
+
+Hình~\ref{fig:coverage-map} cho thấy đường bay và vị trí các ô chưa phủ của một seed. Các ô chưa phủ tập trung ở những vùng khó nhìn của từng mô hình:
+\begin{itemize}
+  \item \emph{Pipe.} Phần lớn nằm trong các khe hẹp, như khe giữa hai mặt bích ghép sát nhau và khe quanh bu lông. Phần còn lại chủ yếu ở mặt sau của bu lông và ở phần thành ống mà bu lông che. Camera chỉ nhìn vào những chỗ này theo phương gần song song với bề mặt, hoặc bị mặt bích và bu lông che.
+  \item \emph{Christ.} Chỉ còn vài vệt nhỏ trên ngực, dưới hai cánh tay, và trên các nếp áo.
+  \item \emph{MBS.} Các vệt rời trên mặt ba tòa tháp và dọc sàn mái, dày nhất trên khối đế và ở chỗ chân tháp gặp khối đế.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\generatedfigure{fig_coverage_map}
+\caption{Đường bay và độ phủ của seed 1 ở cỡ vừa, greedy với LKH. Hàng trên: ô đã phủ màu xanh, ô chưa phủ màu xám đậm, đường bay màu đen và viewpoint màu cyan; phần đường bay bị mô hình che được vẽ nhạt. Hàng dưới: các ô chưa phủ nhìn xuyên qua mô hình, càng đậm khi càng nhiều ô chưa phủ nằm trên cùng một tia nhìn. Dòng dưới tên mỗi mô hình ghi độ phủ và số viewpoint của seed này}
+\label{fig:coverage-map}
+\end{figure}

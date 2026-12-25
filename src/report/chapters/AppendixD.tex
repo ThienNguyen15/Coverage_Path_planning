@@ -1,0 +1,147 @@
+% =============================================================================
+% APPENDIX D: THEORY OF THE SMOOTH TRAJECTORY
+% Proofs behind the trajectory of Chapter 6: the curve of least jerk exists, is
+% unique and comes from a banded system, the gradient costs one more solve with
+% the same matrix, then the full objective with its constants.
+% =============================================================================
+
+Phụ lục này chứng minh hai kết quả mà Mục~\ref{sec:trajectory} dùng: đường cong ít giật nhất qua các điểm nối tồn tại duy nhất và tính được trong thời gian tuyến tính theo số đoạn, và gradient của hàm mục tiêu cũng tính được trong thời gian tuyến tính. Cách viết quỹ đạo theo điểm nối và thời gian của từng đoạn là phương pháp MINCO~\cite{wang2022minco}; các chứng minh dưới đây được viết lại cho trường hợp của báo cáo. Mục~\ref{sec:trajectory-objective} ghi đầy đủ hàm mục tiêu và các hằng số.
+
+\section{Curve of Least Jerk}
+\label{sec:jerk-spline}
+
+Cho $n \ge 2$ đoạn với thời gian $T_1, \dots, T_n > 0$ và các điểm $\mathbf{q}_0, \mathbf{q}_1, \dots, \mathbf{q}_n \in \R^3$. Đặt $\bar{T}_0 = 0$ và $\bar{T}_i = T_1 + \dots + T_i$, là thời điểm quỹ đạo phải đi qua $\mathbf{q}_i$. Độ giật (jerk) là đạo hàm cấp ba của vị trí. Khi độ giật bị chặn, gia tốc thay đổi liên tục, nên lực đẩy và góc nghiêng của UAV không bị đổi đột ngột.
+
+\begin{theorem}[Đường cong ít giật nhất]
+\label{thm:jerk-spline}
+Xét các đường cong $\mathbf{p}: [0, \bar{T}_n] \to \R^3$ có đạo hàm cấp hai liên tục, có đạo hàm cấp ba liên tục trên từng đoạn, thỏa $\mathbf{p}(\bar{T}_i) = \mathbf{q}_i$ với mọi $i$, và có vận tốc và gia tốc bằng 0 ở hai đầu. Trong các đường cong này, có đúng một đường cong $\mathbf{p}^{*}$ làm
+\[
+  J(\mathbf{p}) = \int_0^{\bar{T}_n} \lVert \mathbf{p}^{(3)}(t) \rVert^2\, dt
+\]
+nhỏ nhất. Đường cong $\mathbf{p}^{*}$ là đa thức bậc không quá 5 trên mỗi đoạn, có đạo hàm liên tục tới cấp 4, và tính được trong thời gian và bộ nhớ $O(n)$.
+\end{theorem}
+\begin{proof}
+\begin{itemize}
+  \item \emph{Hệ phương trình.} Xét các đường cong là đa thức bậc không quá 5 trên mỗi đoạn, với $6n$ hệ số cho mỗi trục tọa độ. Các điều kiện gồm vị trí, vận tốc và gia tốc ở hai đầu, cho 6 phương trình. Tại mỗi điểm nối $\mathbf{q}_i$, $1 \le i \le n - 1$, có 6 phương trình: đoạn $i$ kết thúc ở $\mathbf{q}_i$, và vị trí cùng các đạo hàm từ cấp 1 tới cấp 4 liên tục. Tổng cộng có $6 + 6(n-1) = 6n$ phương trình cho $6n$ ẩn.
+  \item \emph{Đẳng thức cơ bản.} Gọi $\mathbf{p}^{*}$ là một nghiệm của hệ này, $\mathbf{p}$ là một đường cong bất kỳ thỏa điều kiện của định lý, và $\mathbf{h} = \mathbf{p} - \mathbf{p}^{*}$. Khi đó $\mathbf{h}(\bar{T}_i) = \mathbf{0}$ với mọi $i$, còn $\dot{\mathbf{h}}$ và $\ddot{\mathbf{h}}$ liên tục và bằng $\mathbf{0}$ ở hai đầu. Tích phân từng phần ba lần trên từng đoạn cho
+  \[
+    \int_0^{\bar{T}_n} \mathbf{p}^{*(3)} \cdot \mathbf{h}^{(3)}\, dt
+    = \sum_{i=1}^{n} \Big[ \mathbf{p}^{*(3)} \cdot \ddot{\mathbf{h}} - \mathbf{p}^{*(4)} \cdot \dot{\mathbf{h}} + \mathbf{p}^{*(5)} \cdot \mathbf{h} \Big]_{\bar{T}_{i-1}}^{\bar{T}_i}
+    - \int_0^{\bar{T}_n} \mathbf{p}^{*(6)} \cdot \mathbf{h}\, dt = 0 .
+  \]
+  Tích phân cuối bằng 0 vì bậc của $\mathbf{p}^{*}$ không quá 5. Số hạng thứ ba bằng 0 vì $\mathbf{h} = \mathbf{0}$ tại mọi điểm nối. Hai số hạng đầu liên tục qua các điểm nối, nên tổng của chúng chỉ còn giá trị ở hai đầu, và các giá trị này bằng 0.
+  \item \emph{Nhỏ nhất và duy nhất.} Từ đẳng thức trên, $J(\mathbf{p}) = J(\mathbf{p}^{*}) + J(\mathbf{h}) \ge J(\mathbf{p}^{*})$. Dấu bằng chỉ xảy ra khi $\mathbf{h}^{(3)} = \mathbf{0}$ trên mọi đoạn, tức $\mathbf{h}$ có bậc không quá 2 trên mỗi đoạn. Vì $\mathbf{h}$, $\dot{\mathbf{h}}$, $\ddot{\mathbf{h}}$ bằng $\mathbf{0}$ ở đầu đoạn thứ nhất, $\mathbf{h} = \mathbf{0}$ trên đoạn này, và theo tính liên tục, trên mọi đoạn sau.
+  \item \emph{Tồn tại.} Hệ có số phương trình bằng số ẩn, nên chỉ cần chứng minh hệ thuần nhất, ứng với mọi $\mathbf{q}_i = \mathbf{0}$, chỉ có nghiệm $\mathbf{0}$. Với một nghiệm $\mathbf{p}^{*}$ của hệ thuần nhất, lấy $\mathbf{p} = \mathbf{0}$ trong đẳng thức $J(\mathbf{p}) = J(\mathbf{p}^{*}) + J(\mathbf{h})$ được $0 = 2J(\mathbf{p}^{*})$. Lập luận của ý trước cho $\mathbf{p}^{*} = \mathbf{0}$.
+  \item \emph{Chi phí.} Mỗi phương trình chỉ chứa hệ số của một đoạn hoặc hai đoạn kề nhau. Với thứ tự phương trình ở Hình~\ref{fig:jerk-spline}a, mọi phần tử khác 0 của ma trận cách đường chéo không quá 6. Phân tích LU một ma trận có độ rộng dải không đổi tốn $O(n)$, và ba trục tọa độ dùng chung một ma trận. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_jerk_spline.pdf}
+\caption[Hệ phương trình của đường cong và hai hàm của bài toán tối ưu]{(a) Ma trận của hệ phương trình với ba đoạn: mỗi điểm nối cho sáu dòng, mọi phần tử khác 0 nằm trong một dải quanh đường chéo. (b) Hàm phạt $\xi(e)$ bằng 0 khi giới hạn còn đúng và tăng tuyến tính khi bị vượt nhiều. (c) Hàm $\zeta$ biến một số thực bất kỳ thành phần thời gian dương cộng vào cận dưới của chặng}
+\label{fig:jerk-spline}
+\end{figure}
+
+\section{Gradient in Linear Time}
+\label{sec:trajectory-gradient}
+
+Gọi $\mathbf{B} \in \R^{6n \times 3}$ là ma trận hệ số của quỹ đạo, mỗi trục tọa độ một cột. Hệ phương trình ở trên có dạng $\mathbf{M}\mathbf{B} = \mathbf{Q}$, trong đó $\mathbf{M}$ chỉ phụ thuộc $T_1, \dots, T_n$. Theo thứ tự phương trình của Hình~\ref{fig:jerk-spline}a, dòng thứ $6i$ của $\mathbf{Q}$ là $\mathbf{q}_i^{\top}$ với $1 \le i \le n-1$, và các điểm nối không xuất hiện ở dòng nào khác. Ký hiệu $\langle \mathbf{X}, \mathbf{Y} \rangle$ là tổng các tích của hai phần tử cùng vị trí.
+
+\begin{proposition}[Gradient theo điểm nối và thời gian]
+\label{prop:adjoint}
+Cho hàm khả vi $K(\mathbf{B}, T_1, \dots, T_n)$, và gọi $H(\mathbf{q}_1, \dots, \mathbf{q}_{n-1}, T_1, \dots, T_n)$ là giá trị của $K$ khi $\mathbf{B}$ là nghiệm của $\mathbf{M}\mathbf{B} = \mathbf{Q}$. Gọi $\mathbf{G} \in \R^{6n \times 3}$ là nghiệm của $\mathbf{M}^{\top} \mathbf{G} = \partial K / \partial \mathbf{B}$. Khi đó $\partial H / \partial \mathbf{q}_i$ là dòng thứ $6i$ của $\mathbf{G}$, và
+\[
+  \frac{\partial H}{\partial T_i} = \frac{\partial K}{\partial T_i} - \Big\langle \mathbf{G},\ \frac{\partial \mathbf{M}}{\partial T_i}\, \mathbf{B} \Big\rangle .
+\]
+
+Khi đã có $\partial K / \partial \mathbf{B}$ và các $\partial K / \partial T_i$, toàn bộ gradient của $H$ tính được trong $O(n)$.
+\end{proposition}
+\begin{proof}
+\begin{itemize}
+  \item \emph{Vi phân của hệ.} Từ $\mathbf{M}\mathbf{B} = \mathbf{Q}$ có $\mathbf{M}\, d\mathbf{B} = d\mathbf{Q} - (d\mathbf{M})\, \mathbf{B}$.
+  \item \emph{Vi phân của $H$.} Vì $\langle \mathbf{M}^{\top}\mathbf{G}, d\mathbf{B} \rangle = \langle \mathbf{G}, \mathbf{M}\, d\mathbf{B} \rangle$,
+  \[
+    dH = \langle \mathbf{M}^{\top}\mathbf{G},\, d\mathbf{B} \rangle + \sum_{i=1}^{n} \frac{\partial K}{\partial T_i}\, dT_i
+       = \langle \mathbf{G},\, d\mathbf{Q} \rangle - \langle \mathbf{G},\, (d\mathbf{M})\, \mathbf{B} \rangle + \sum_{i=1}^{n} \frac{\partial K}{\partial T_i}\, dT_i .
+  \]
+  \item \emph{Đọc từng thành phần.} Khi chỉ $\mathbf{q}_i$ thay đổi, $d\mathbf{Q}$ chỉ khác 0 ở dòng thứ $6i$ và $d\mathbf{M} = 0$. Khi chỉ $T_i$ thay đổi, $d\mathbf{Q} = 0$ và $d\mathbf{M} = (\partial \mathbf{M} / \partial T_i)\, dT_i$.
+  \item \emph{Chi phí.} Phân tích LU của $\mathbf{M}$ dùng lại được cho $\mathbf{M}^{\top}$, nên tìm $\mathbf{G}$ tốn $O(n)$. Thời gian $T_i$ chỉ có mặt trong nhiều nhất 6 dòng của $\mathbf{M}$, nên mỗi tích $\langle \cdot, \cdot \rangle$ tốn $O(1)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Objective and Constants}
+\label{sec:trajectory-objective}
+
+\subsection{Variables}
+
+Chặng $j$ có một biến $x_j \in \R$ cho thời gian. Gọi $t_j^{\min}$ là giá trị của $t_j$ trong~\eqref{eq:leg-corner}, không kể 5~s của đường vòng. Thời gian của chặng là $t_j^{\min} + \zeta(x_j)$ với
+\[
+  \zeta(x) =
+  \begin{cases}
+    1 + x + \frac{x^2}{2} & \text{khi } x > 0, \\[2pt]
+    \big(1 - x + \frac{x^2}{2}\big)^{-1} & \text{khi } x \le 0,
+  \end{cases}
+\]
+và được chia đều cho các đoạn của chặng (Hình~\ref{fig:jerk-spline}c). Hàm $\zeta$ tăng, có đạo hàm cấp hai liên tục và nhận mọi giá trị dương, nên bài toán tối ưu không cần thêm ràng buộc nào để giữ thời gian chặng trên cận dưới. Các biến còn lại là tọa độ của những điểm nối không phải viewpoint.
+
+\subsection{Objective}
+
+Hàm mục tiêu là tổng của ba phần:
+\begin{itemize}
+  \item \emph{Thời gian bay.} Tổng thời gian $\vartheta_k$ của mọi chặng.
+  \item \emph{Độ giật.} Tích phân $J(\mathbf{p})$ của Định lý~\ref{thm:jerk-spline}, nhân với \num{0.01}. Phần này nhỏ so với thời gian bay và chỉ giữ cho quỹ đạo không dao động.
+  \item \emph{Phạt.} Mỗi giới hạn được viết thành một mức vượt $e$, dương khi giới hạn bị vi phạm (Bảng~\ref{tab:trajectory-penalties}), và đóng góp trọng số nhân với $\xi(e)$. Ba giới hạn đầu được lấy tích phân theo thời gian bằng công thức hình thang với 12 khoảng trên mỗi đoạn; giới hạn cuối được cộng tại từng viewpoint.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Các giới hạn trong hàm phạt của quỹ đạo}
+\label{tab:trajectory-penalties}
+\begin{gridtable}{|C{3.6cm}|Z|C{2.8cm}|C{3.6cm}|}
+\gridhead{\colhead{Limit} & \colhead{Excess $e$} & \colhead{Weight} & \colhead{Where}}
+\gridblock{
+Vận tốc & $\lVert \dot{\mathbf{p}} \rVert^2 - v_{\max}^2$ & 30 & Mọi đoạn \\ \hline
+Gia tốc & $\lVert \ddot{\mathbf{p}} \rVert^2 - a_{\max}^2$ & 60 & Mọi đoạn \\ \hline
+Khoảng cách tới công trình & Khoảng cách yêu cầu trừ khoảng cách của $\mathbf{p}$ & 200 ở vòng đầu, nhân 10 sau mỗi vòng & Mọi đoạn \\ \hline
+Vận tốc khi chụp & $\lVert \dot{\mathbf{p}}(\vartheta_j) \rVert^2 - v_{\text{chụp}}^2$ & 60 & Mọi viewpoint, khi $v_{\text{chụp}} < v_{\max}$ \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+Hàm phạt (Hình~\ref{fig:jerk-spline}b) là
+\[
+  \xi(e) =
+  \begin{cases}
+    0 & \text{khi } e \le 0, \\[2pt]
+    W u^3 \big(1 - \frac{u}{2}\big) \ \text{với } u = e/W & \text{khi } 0 < e < W, \\[2pt]
+    e - \frac{W}{2} & \text{khi } e \ge W,
+  \end{cases}
+  \qquad W = \num{0.02},
+\]
+có đạo hàm cấp hai liên tục, nên gradient không nhảy bậc khi quỹ đạo bắt đầu vượt một giới hạn.
+
+Khoảng cách được xử lý như sau:
+\begin{itemize}
+  \item \emph{Khoảng cách yêu cầu.} Giữa viewpoint đầu và viewpoint cuối, hàm phạt yêu cầu $r_{\text{bay}} + \num{0.05}$~m, vì hàm phạt chỉ giữ giới hạn một cách gần đúng. Trên hai chặng nối với $v_0$, khoảng cách yêu cầu là giá trị nhỏ hơn giữa số đó và khoảng cách của chính $v_0$ trừ đi \num{0.02}~m.
+  \item \emph{Khoảng cách nội suy.} Trong hàm mục tiêu, khoảng cách tới công trình được tính sẵn tại các nút của một lưới bước \num{0.25}~m rồi nội suy tuyến tính theo ba trục. Giá trị nội suy là trung bình có trọng số của khoảng cách tại tám nút quanh điểm đó, nên sai số không vượt $\frac{\sqrt3}{2} \cdot \num{0.25} \approx \num{0.22}$~m (Nhận xét~\ref{rem:trilinear}). Khi có mặt đất, hàm mục tiêu dùng số nhỏ hơn giữa khoảng cách này và độ cao so với mặt đất.
+  \item \emph{Khoảng cách chính xác.} Vì sai số trên có thể lớn hơn phần dự trữ \num{0.05}~m, quỹ đạo cuối luôn được kiểm tra lại bằng khoảng cách chính xác tới tâm ô gần nhất. Khi khoảng cách này chưa đạt $r_{\text{bay}}$, quỹ đạo được tối ưu lại từ nghiệm hiện tại với trọng số lớn gấp 10.
+\end{itemize}
+
+\begin{remark}
+\label{rem:trilinear}
+Với bước lưới $\delta$ và điểm $\mathbf{x}$ có tọa độ tương đối $(u_1, u_2, u_3) \in [0, 1]^3$ trong ô lưới, gọi $\omega_c$ là trọng số nội suy của nút $\mathbf{y}_c$. Khoảng cách tới công trình thay đổi không quá $\lVert \mathbf{x} - \mathbf{y}_c \rVert$ từ $\mathbf{x}$ tới $\mathbf{y}_c$, nên theo bất đẳng thức Cauchy--Schwarz, sai số không vượt
+\[
+  \sum_c \omega_c \lVert \mathbf{x} - \mathbf{y}_c \rVert \le \Big( \sum_c \omega_c \lVert \mathbf{x} - \mathbf{y}_c \rVert^2 \Big)^{1/2} = \delta\, \Big( \sum_{a=1}^{3} u_a (1 - u_a) \Big)^{1/2} \le \frac{\sqrt3}{2}\, \delta .
+\]
+\end{remark}
+
+\subsection{Solver and cost}
+
+L-BFGS~\cite{liu1989limited} giữ 32 cặp vectơ gần nhất và dừng khi hàm mục tiêu giảm tương đối chưa tới $10^{-5}$ qua 5 vòng lặp, hoặc sau \num{6000} vòng lặp. Quỹ đạo xuất phát có các điểm nối chia đều trên từng chặng. Chi phí như sau:
+\begin{itemize}
+  \item \emph{Một lần tính hàm mục tiêu và gradient.} Với 12 khoảng mẫu trên mỗi đoạn và khoảng cách đọc từ tám nút lưới, chi phí là $O(n)$ theo Định lý~\ref{thm:jerk-spline} và Mệnh đề~\ref{prop:adjoint}. Khoảng cách tại một nút lưới chỉ được tính ở lần đọc đầu tiên, bằng một truy vấn kd-tree.
+  \item \emph{Cả bước 5c.} Số đoạn $n$ tỉ lệ với số viewpoint, nên bước này tốn $O(k)$ cho mỗi lần tính hàm mục tiêu. Số vòng lặp không có cận lý thuyết ngoài mức \num{6000} ở trên. Trong thực nghiệm ở Mục~\ref{sec:enhance-experiments}, một quỹ đạo cần \num{2752}--\num{2912} lần tính hàm mục tiêu, theo median của từng mô hình.
+\end{itemize}
+
+Bài toán tối ưu này không lồi, nên L-BFGS chỉ cho một nghiệm tối ưu địa phương. Các giới hạn vẫn được bảo đảm như ở Mục~\ref{sec:trajectory}: vận tốc và gia tốc nhờ bước giãn thời gian, khoảng cách nhờ phép kiểm tra trên mẫu, và quỹ đạo không đạt sau bốn vòng bị loại.
