@@ -1,0 +1,47 @@
+# colcon build products
+build/
+install/
+log/
+
+# Generated voxel models, timing logs and benchmark reports
+src/scan_voxel_model/models/
+src/coverage_path_planning/results/
+src/coverage_path_planning/results_old/
+src/report/build/
+
+# Third-party solvers built by scripts/install_deps.sh
+src/coverage_path_planning/third_party/
+
+# Reference repositories, each keeps its own git history
+src/FC-Planner/
+src/_fc-planner_/
+src/Structural-Inspection-Planner/
+src/_structural-inspection-planner_/
+
+# Meshes and clouds that scripts 1 and 4 of point_clouds_models write again,
+# the planner reads only the 0.1 m .pcd clouds
+src/coverage_path_planning/*_models/*/*_target.obj
+src/coverage_path_planning/*_models/*/*_0.2m.*
+src/coverage_path_planning/*_models/*/*.ply
+
+# Papers and assignment handouts, except the report and the figures it compiles with
+*.pdf
+!src/report/Advanced-Algorithms.pdf
+!src/report/figures/*.pdf
+!src/report/illustrations/*.pdf
+
+# Personal notes next to the packages
+/src/*.docx
+/src/*.md
+/src/*.svg
+
+# Logs of the benchmark runs
+/run_*.log
+
+# Zip archives of the project
+*.zip
+
+# Editor and OS clutter
+.vscode/
+*.swp
+__pycache__/

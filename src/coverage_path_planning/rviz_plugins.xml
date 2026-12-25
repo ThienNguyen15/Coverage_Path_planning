@@ -1,0 +1,8 @@
+<library path="coverage_rviz_plugins">
+  <class name="coverage_path_planning/FlightHud"
+         type="coverage_path_planning::FlightHudDisplay"
+         base_class_type="rviz_common::Display">
+    <description>Speed of the UAV and progress of the flight, written over the 3D view.</description>
+    <message_type>geometry_msgs/msg/TwistStamped</message_type>
+  </class>
+</library>
