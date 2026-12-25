@@ -1,0 +1,56 @@
+/**:
+    ros__parameters:
+        point_filter_num: 3
+        max_iteration: 3
+        # Gazebo lidar plugin produces far fewer pts/scan than real MID-360
+        # filter_size_surf=0.5 collapses sparse scans to <5 voxels and triggers
+        # the "Too few points, skip this scan!" gate in laser_mapping.cpp:1036
+        # which stops L1 publishing and breaks the Plan B pipeline mid-flight
+        filter_size_surf: 0.1
+        filter_size_map: 0.1
+        cube_side_length: 1000.0
+        runtime_pos_log_enable: false
+
+        common:
+            lid_topic:  "/livox/lidar"
+            imu_topic:  "/livox/imu"
+            time_sync_en: true          # Enable auto-sync for Gazebo (sim-time skew between plugins)
+            time_offset_lidar_to_imu: 0.0 # Time offset between lidar and IMU calibrated by other algorithms, e.g. LI-Init (can be found in README).
+                                        # This param will take effect no matter what time_sync_en is. So if the time offset is not known exactly, please set as 0.0
+
+        preprocess:
+            lidar_type: 5                # 1=Livox AVIA, 2=Velodyne, 3=Ouster, 4=MID360 real (yaw-synth curvature), 5=MID360 Gazebo sim (rigid snapshot, no fake deskew)
+            scan_line:  4
+            blind: 0.2                   # discard points within X m of sensor. 0.5 was too aggressive for sparse Gazebo scans
+            timestamp_unit: 3
+            scan_rate: 10
+
+        mapping:
+            # Gazebo SDF IMU noise is lower than the default hardware profile
+            # FAST-LIO2 gyr_cov/acc_cov expect variance, not stddev
+            # Default upstream values (0.1) were tuned for real hardware with
+            # higher noise, using them in Gazebo can blow up bias estimation
+            acc_cov: 0.01
+            gyr_cov: 0.01
+            b_acc_cov: 0.00001
+            b_gyr_cov: 0.00001
+            fov_degree:    360.0
+            det_range:     100.0
+            extrinsic_est_en:  false     # disable online IMU-LiDAR extrinsic calibration in Gazebo (sparse points + low density make it unstable)
+            extrinsic_T: [ -0.011, -0.02329, 0.04412 ]
+            extrinsic_R: [ 1., 0., 0.,
+                            0., 1., 0.,
+                            0., 0., 1.]
+
+        publish:
+            path_en: true                # true: publish Path
+            effect_map_en: false         # true: publish Effects
+            map_en: true                 # true: publish Map cloud
+            scan_publish_en:  true       # false: close all the point cloud output
+            dense_publish_en: false      # false: low down the points number in a global-frame point clouds scan.
+            scan_bodyframe_pub_en: true  # true: output the point cloud scans in IMU-body-frame
+
+        pcd_save:
+            pcd_save_en: true
+            interval: -1                 # how many LiDAR frames saved in each pcd file; 
+                                        # -1 : all frames will be saved in ONE pcd file, may lead to memory crash when having too much frames.

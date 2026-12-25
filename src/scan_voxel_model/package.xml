@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>scan_voxel_model</name>
+  <version>0.1.0</version>
+  <description>
+    Offline voxel model builder for 3D coverage path planning.
+    Layer 1: FAST-LIO2 LiDAR-inertial odometry with per-point deskew (IESKF + ikd-Tree).
+    Layer 2: log-odds voxel hash map that keeps every scanned voxel and exports it
+    as PLY, PCD, YAML metadata and a TUM trajectory when the dataset ends.
+  </description>
+  <maintainer email="nguyenquangthien1506@gmail.com">Thien Nguyen</maintainer>
+  <!-- Layer 1 is derived from FAST-LIO2 and ikd-Tree, both GPL-2.0 -->
+  <license>GPL-2.0-only</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2_ros</depend>
+  <depend>pcl_conversions</depend>
+  <depend>livox_ros_driver2</depend>
+
+  <build_depend>eigen</build_depend>
+
+  <exec_depend>rosidl_default_runtime</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
