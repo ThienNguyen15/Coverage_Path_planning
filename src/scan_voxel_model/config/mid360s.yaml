@@ -1,0 +1,59 @@
+/**:
+    ros__parameters:
+        # === Real Livox Mid-360S, hardware mapping test ===
+        # Mirrors the upstream FAST-LIO mid360.yaml for real hardware. This file
+        # exists so the simulation config mid360.yaml stays untouched.
+        #
+        # lidar_type 1 reads the Livox CustomMsg, which carries a real per-point
+        # timestamp, so the IESKF deskews on true sweep time instead of a
+        # synthesised one. Run the driver in CustomMsg mode:
+        #
+        #     ros2 launch livox_ros_driver2 msg_MID360s_launch.py
+        #
+        # If CustomMsg is not available and only PointCloud2 is (the rviz driver
+        # launch), switch lidar_type to 4, the fork's PointCloud2 handler.
+        point_filter_num: 1
+        max_iteration: 3
+        filter_size_surf: 0.3
+        filter_size_map: 0.15
+        cube_side_length: 1000.0
+        runtime_pos_log_enable: false
+        map_file_path: "./test.pcd"
+
+        common:
+            lid_topic:  "/livox/lidar"
+            imu_topic:  "/livox/imu"
+            time_sync_en: false          # only if external time sync is truly impossible
+            time_offset_lidar_to_imu: 0.0
+
+        preprocess:
+            lidar_type: 1                # 1 = Livox CustomMsg, real per-point time, best deskew (reference default)
+            scan_line:  4
+            blind: 0.5
+            timestamp_unit: 3
+            scan_rate: 10
+
+        mapping:
+            acc_cov: 0.1
+            gyr_cov: 0.1
+            b_acc_cov: 0.0001
+            b_gyr_cov: 0.0001
+            fov_degree:    360.0
+            det_range:     100.0
+            extrinsic_est_en:  true      # true lets the filter refine the datasheet extrinsic online
+            extrinsic_T: [ -0.011, -0.02329, 0.04412 ]   # Mid-360S IMU position, datasheet
+            extrinsic_R: [ 1., 0., 0.,
+                            0., 1., 0.,
+                            0., 0., 1.]
+
+        publish:
+            path_en: true
+            effect_map_en: false
+            map_en: true
+            scan_publish_en:  true
+            dense_publish_en: true
+            scan_bodyframe_pub_en: true
+
+        pcd_save:
+            pcd_save_en: true
+            interval: -1                 # -1 saves every frame into one PCD, watch memory on long runs
