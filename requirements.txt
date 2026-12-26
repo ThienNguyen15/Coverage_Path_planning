@@ -1,0 +1,5 @@
+# Python packages of bench_stats.py, in the versions of the report
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.10.9
+pillow==10.2.0
