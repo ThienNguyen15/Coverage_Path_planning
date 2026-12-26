@@ -26,7 +26,7 @@ src/coverage_path_planning/*_models/*/*.ply
 
 # Papers and assignment handouts, except the report and the figures it compiles with
 *.pdf
-!src/report/Advanced-Algorithms.pdf
+!src/report/CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.pdf
 !src/report/figures/*.pdf
 !src/report/illustrations/*.pdf
 

@@ -263,7 +263,7 @@ ONLY="enhance enhance_gap enhance_photo_speed enhance_search_moves" \
 
 ```bash
 ~/.venvs/coverage/bin/python3 src/coverage_path_planning/scripts/bench_stats.py
-bash src/report/compile_report_latex.sh   # src/report/Advanced-Algorithms.pdf
+bash src/report/compile_report_latex.sh   # src/report/CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.pdf
 ```
 
 `bench_stats.py` reads `results/` and writes two kinds of output:

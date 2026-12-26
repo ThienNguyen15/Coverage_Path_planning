@@ -1,9 +1,9 @@
 # Build the report with LuaLaTeX: the Vietnamese glyphs come from the Latin Modern
 # OpenType fonts and the last-line rule of the preamble is a LuaTeX callback.
-#     bash compile_report_latex.sh    ->  Advanced-Algorithms.pdf, no side files
+#     bash compile_report_latex.sh    ->  the PDF beside the .tex, no side files
 # The $pdflatex line lets "latexmk -pdf", LaTeX Workshop (VS Code) and Overleaf
 # call lualatex as well.
-@default_files = ('Advanced-Algorithms.tex');
+@default_files = ('CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.tex');
 $pdf_mode = 4;
 $lualatex = 'lualatex -interaction=nonstopmode -file-line-error %O %S';
 $pdflatex = 'lualatex -interaction=nonstopmode -file-line-error %O %S';

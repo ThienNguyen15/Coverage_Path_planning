@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-#   compile_report_latex.sh, builds Advanced-Algorithms.pdf with LuaLaTeX
+#   compile_report_latex.sh, builds the report with LuaLaTeX,
+#   CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.pdf
 #
 #   - Builds in a temporary folder and copies only the PDF next to the main
 #     .tex, so the report folder keeps the files of an Overleaf project
@@ -17,7 +18,7 @@
 set -euo pipefail
 
 REPORT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MAIN="Advanced-Algorithms"
+MAIN="CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB"
 SIDE_FILES=(aux bbl blg fdb_latexmk fls lof log lot out synctex.gz toc)
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
