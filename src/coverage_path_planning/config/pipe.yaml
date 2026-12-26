@@ -1,0 +1,83 @@
+# =========================================================================
+#   pipe.yaml, pipeline G on the pipe model of FC-Planner
+#
+#   - Camera, range and flight limits from pipe.launch of FC-Planner
+#   - Fine cells from the normalised cloud, grouped into patches of edge
+#     patch_size, an integer multiple of voxel_size
+#   - No ground, the pipe block floats and pipe.launch disables zGround
+#   - Only the outside of the pipe is a target, a wider path clearance than
+#     the other models closes the hole in the wall, so the UAV stays outside
+#     as in FC-Planner
+#   - Coverage of FC-Planner scored on its own pipe.pcd
+#   - Relative paths start at the package source folder
+# =========================================================================
+model:
+  name: pipe
+  cloud: fc_planner_models/pipe/pipe_0.1m.pcd
+  fc_cloud: ../_fc-planner_/FC-Planner/src/hierarchical_coverage_planner/data/pipe.pcd
+  voxel_size: 0.1
+  patch_size: 2.0
+  ground: none
+  safe_height: 1.5
+
+camera:
+  fov_h_deg: 75.0
+  fov_v_deg: 55.0
+  d_min: 0.0
+  d_max: 11.0
+  fc_max_dist: 11.0
+  incidence_max_deg: 60.0
+  occlusion_skip_cells: 2
+  fixed_pitch: false
+  pitch_min_deg: -85.0
+  pitch_max_deg: 70.0
+
+flight:
+  start: [0.0, 0.0, 0.0]
+  safe_radius: 3.0
+  v_max: 2.0
+  a_max: 1.0
+  path_clearance: 2.0
+  path_grid: 1.0
+
+sampling:
+  strategy: normal_offset
+  per_patch_seeding: true
+  candidate_ratio: 2.0
+  offset_min: 5.5
+  offset_max: 9.9
+  cone_angle_deg: 30.0
+  max_tries: 8
+
+set_cover:
+  greedy: lazy
+  prune: true
+  run_ilp: true
+  ilp_time_limit: 60.0
+  run_lp: true
+
+tsp:
+  run_lkh: true
+  lkh_time_limit: 60.0
+  run_exact: false
+  exact_time_limit: 60.0
+  held_karp_max: 16
+
+enhance:
+  camera_rate_deg: 60.0
+  photo_speed: 2.0
+  flight_clearance: 1.0
+  search_moves: 2000000
+  temperature_start: 1.5
+  temperature_end: 0.02
+  coverage_weight: 60.0
+  detail_size: 0.5
+
+evaluation:
+  coverage: true
+  overlap: false
+  fc_planner_coverage: true
+  turn_angle_deg: 60.0
+
+runtime:
+  threads: 4

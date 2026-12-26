@@ -1,0 +1,81 @@
+# =========================================================================
+#   mesh2.yaml, pipeline G on building2 of the PX4 Gazebo world mesh2
+#
+#   - Rigid depth camera of the simulated X500, fixed pitch, so every
+#     viewpoint keeps X degrees of freedom
+#   - Fine cells from the voxelised coverage target of building2
+#   - Ground of the world at zero, start at the world origin
+#   - No FC-Planner cloud for this model, so its scoring does not run
+#   - Relative paths start at the package source folder
+# =========================================================================
+model:
+  name: mesh2
+  cloud: point_clouds_models/mesh2/mesh2_0.1m.pcd
+  fc_cloud: ""
+  voxel_size: 0.1
+  patch_size: 2.0
+  ground: 0.0
+  safe_height: 1.5
+
+camera:
+  fov_h_deg: 73.0
+  fov_v_deg: 58.0
+  d_min: 0.4
+  d_max: 6.0
+  fc_max_dist: 6.0
+  incidence_max_deg: 60.0
+  occlusion_skip_cells: 2
+  fixed_pitch: true
+  pitch_fixed_deg: -15.0
+  pitch_min_deg: -15.0
+  pitch_max_deg: -15.0
+
+flight:
+  start: [0.0, 0.0, 0.0]
+  safe_radius: 2.0
+  v_max: 2.0
+  a_max: 1.0
+  path_clearance: 1.0
+  path_grid: 1.0
+
+sampling:
+  strategy: normal_offset
+  per_patch_seeding: true
+  candidate_ratio: 2.0
+  offset_min: 3.0
+  offset_max: 5.4
+  cone_angle_deg: 30.0
+  max_tries: 8
+
+set_cover:
+  greedy: lazy
+  prune: true
+  run_ilp: true
+  ilp_time_limit: 60.0
+  run_lp: true
+
+tsp:
+  run_lkh: true
+  lkh_time_limit: 60.0
+  run_exact: false
+  exact_time_limit: 60.0
+  held_karp_max: 16
+
+enhance:
+  camera_rate_deg: 60.0
+  photo_speed: 2.0
+  flight_clearance: 1.0
+  search_moves: 2000000
+  temperature_start: 1.5
+  temperature_end: 0.02
+  coverage_weight: 60.0
+  detail_size: 0.5
+
+evaluation:
+  coverage: true
+  overlap: false
+  fc_planner_coverage: false
+  turn_angle_deg: 60.0
+
+runtime:
+  threads: 4
