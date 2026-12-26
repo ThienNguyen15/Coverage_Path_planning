@@ -33,18 +33,14 @@ Hướng chính $o(\mathbf{n}) \in \{\pm x, \pm y, \pm z\}$ của vectơ đơn v
 Với mọi mảnh $p_i$, $\lVert \bar{\mathbf{n}}_i \rVert \ge 1/\sqrt{3}$; do đó $\mathbf{n}_i$ luôn xác định.
 \end{lemma}
 \begin{proof}
-\begin{itemize}
-  \item Với mọi vectơ đơn vị $\mathbf{n}$, $\max_a |n_a| \ge 1/\sqrt{3}$, vì nếu cả ba thành phần nhỏ hơn $1/\sqrt{3}$ thì $n_x^2 + n_y^2 + n_z^2 < 1$.
-  \item Mọi ô của $p_i$ có cùng hướng chính, giả sử là trục $a$ với dấu $s \in \{-1, +1\}$. Khi đó $s\, n_{c,a} \ge 1/\sqrt{3}$ với mọi $c \in p_i$, nên lấy trung bình được $s\, \bar{n}_{i,a} \ge 1/\sqrt{3}$.
-  \item Chuẩn của một vectơ không nhỏ hơn trị tuyệt đối của một thành phần, nên $\lVert \bar{\mathbf{n}}_i \rVert \ge |\bar{n}_{i,a}| \ge 1/\sqrt{3}$. \qedhere
-\end{itemize}
+Với mọi vectơ đơn vị $\mathbf{n}$ ta có $\max_a |n_a| \ge 1/\sqrt{3}$, vì nếu cả ba thành phần nhỏ hơn $1/\sqrt{3}$ thì $n_x^2 + n_y^2 + n_z^2 < 1$. Mọi ô của $p_i$ có cùng hướng chính; giả sử đó là trục $a$ với dấu $s \in \{-1, +1\}$. Khi đó $s\, n_{c,a} \ge 1/\sqrt{3}$ với mọi $c \in p_i$, và lấy trung bình được $s\, \bar{n}_{i,a} \ge 1/\sqrt{3}$. Vì chuẩn của một vectơ không nhỏ hơn trị tuyệt đối của một thành phần, suy ra $\lVert \bar{\mathbf{n}}_i \rVert \ge |\bar{n}_{i,a}| \ge 1/\sqrt{3}$.
 \end{proof}
 
-Ba lựa chọn trong Định nghĩa~\ref{def:patch} có lý do riêng (Hình~\ref{fig:patches}):
+Mỗi lựa chọn trong Định nghĩa~\ref{def:patch} đều có lý do riêng (Hình~\ref{fig:patches}):
 \begin{itemize}
-  \item Cạnh $r$ của ô thô là bội nguyên của $\rho$, nên mỗi ô nằm trọn trong một ô thô và các mảnh phân hoạch $C$.
-  \item Tách theo hướng chính giữ hai mặt của một tấm mỏng ở hai mảnh khác nhau, nhờ đó pháp tuyến trung bình không suy biến (Bổ đề~\ref{lem:patch-normal}).
-  \item Điểm đại diện là tâm của một ô có thật, nên luôn nằm trên bề mặt kể cả khi mảnh cong.
+  \item \emph{Cạnh của ô thô}: $r$ là bội nguyên của $\rho$, nên mỗi ô nằm trọn trong một ô thô và các mảnh phân hoạch $C$.
+  \item \emph{Tách theo hướng chính}: hai mặt của một tấm mỏng nằm ở hai mảnh khác nhau, nhờ đó pháp tuyến trung bình không suy biến (Bổ đề~\ref{lem:patch-normal}).
+  \item \emph{Điểm đại diện}: điểm này là tâm của một ô có thật, nên luôn nằm trên bề mặt kể cả khi mảnh cong.
 \end{itemize}
 
 \begin{figure}[H]
@@ -86,7 +82,7 @@ Hệ trục camera có trục $x$ hướng ra trước, $y$ sang trái, $z$ lên
 \section{Visibility Rule}
 \label{sec:visibility-rule}
 
-Báo cáo dùng một quy tắc tầm nhìn cho cả lập kế hoạch lẫn chấm độ phủ.
+Cả bước lập kế hoạch lẫn bước chấm độ phủ trong đồ án dùng chung một quy tắc tầm nhìn.
 
 \begin{definition}[Quy tắc tầm nhìn]
 \label{def:visibility}
@@ -101,13 +97,13 @@ Viewpoint $v = (\mathbf{x}, \psi, \varphi)$ nhìn thấy điểm $\mathbf{c}$ c�
 Mảnh $p_i$ được nhìn thấy từ $v$ khi $\vis(v, \mathbf{c}_i)$ đúng với pháp tuyến $\mathbf{n}_i$.
 \end{definition}
 
-Điều kiện (R2) chính là hình chóp nhìn (frustum) của FC-Planner. Điều kiện (R3) đòi camera ở phía trước bề mặt và loại ảnh chụp quá xiên, còn (R4) loại điểm bị che. Hai điểm về (R3):
-\begin{itemize}[leftmargin=1.5em]
-  \item \emph{Lý do giới hạn.} Khi bề mặt bị nhìn xiên một góc $\theta$, một đoạn trên mặt nằm theo phương nghiêng hiện lên ảnh ngắn đi theo hệ số $\cos\theta$, nên chi tiết nhỏ như vết nứt mờ dần khi $\theta$ tiến tới $90^\circ$.
-  \item \emph{Chỉ phụ thuộc vị trí.} Điều kiện (R3) chỉ chứa $\mathbf{x}$, không chứa $\psi$ và $\varphi$: các vị trí thỏa (R3) tạo thành nón nửa góc $\theta_{\max}$ có đỉnh tại $\mathbf{c}$ và trục là $\mathbf{n}$. Góc hướng và góc ngẩng chỉ quyết định ô có nằm trong hình chóp nhìn (R2) hay không.
+Điều kiện (R2) chính là hình chóp nhìn (frustum) của FC-Planner. Điều kiện (R3) đòi camera ở phía trước bề mặt và loại ảnh chụp quá xiên, còn (R4) loại điểm bị che. Về (R3), cần lưu ý:
+\begin{itemize}
+  \item \emph{Lý do giới hạn}: khi bề mặt bị nhìn xiên một góc $\theta$, một đoạn trên mặt nằm theo phương nghiêng hiện lên ảnh ngắn đi theo hệ số $\cos\theta$, nên chi tiết nhỏ như vết nứt mờ dần khi $\theta$ tiến tới $90^\circ$.
+  \item \emph{Chỉ phụ thuộc vị trí}: (R3) chỉ chứa $\mathbf{x}$, không chứa $\psi$ và $\varphi$. Các vị trí thỏa (R3) tạo thành nón nửa góc $\theta_{\max}$ có đỉnh tại $\mathbf{c}$ và trục là $\mathbf{n}$, còn góc hướng và góc ngẩng chỉ quyết định ô có nằm trong hình chóp nhìn (R2) hay không.
 \end{itemize}
 
-Vùng bỏ qua $\delta$ ô là cần thiết: khi tia nhìn xiên, đoạn thẳng tới tâm một ô luôn cắt các ô láng giềng thuộc chính mặt đó. Báo cáo dùng $\delta = 2$. Hình~\ref{fig:vis-rules} minh họa bốn điều kiện.
+Vùng bỏ qua $\delta$ ô là cần thiết: khi tia nhìn xiên, đoạn thẳng tới tâm một ô luôn cắt các ô láng giềng thuộc chính mặt đó. Giá trị $\delta = 2$ được dùng trong toàn bộ đồ án. Hình~\ref{fig:vis-rules} minh họa bốn điều kiện.
 
 \begin{figure}[H]
 \centering
@@ -161,8 +157,8 @@ Một \emph{đường bay an toàn} là một chuỗi đoạn bay được. Đo�
 
 Cho $S$ và $v_0$, tour có $k = |S| + 1$ đỉnh. Khoảng cách $d$ giữa hai đỉnh là một trong hai loại:
 \begin{itemize}[leftmargin=1.5em]
-  \item \emph{Euclid.} Độ dài đoạn thẳng nối hai vị trí.
-  \item \emph{Đường bay.} Độ dài của đường bay an toàn ngắn nhất nối hai vị trí.
+  \item \emph{Euclid}: độ dài đoạn thẳng nối hai vị trí.
+  \item \emph{Đường bay}: độ dài của đường bay an toàn ngắn nhất nối hai vị trí.
 \end{itemize}
 
 \begin{problem}[Tour qua tập viewpoint]
@@ -181,12 +177,7 @@ Giá trị tối ưu được ký hiệu là $\OPT_{\mathrm{TSP}}(S \cup \{v_0\}
 Cả hai loại khoảng cách là metric trên tập viewpoint.
 \end{lemma}
 \begin{proof}
-\begin{itemize}
-  \item \emph{Euclid.} Các tính chất metric có sẵn từ chuẩn Euclid.
-  \item \emph{Đường bay, hữu hạn.} Mọi viewpoint hợp lệ có đường bay an toàn tới $v_0$ (Định nghĩa~\ref{def:viewpoint}), nên hai viewpoint bất kỳ luôn nối được với nhau qua $v_0$.
-  \item \emph{Đường bay, không âm và đối xứng.} Mỗi đoạn bay được có độ dài không âm và đi được theo cả hai chiều; chuỗi rỗng cho $d(u,u) = 0$.
-  \item \emph{Đường bay, bất đẳng thức tam giác.} Ghép chuỗi ngắn nhất từ $u$ tới $w$ với chuỗi ngắn nhất từ $w$ tới $v$ được một chuỗi từ $u$ tới $v$ dài $d(u,w) + d(w,v)$, nên $d(u,v) \le d(u,w) + d(w,v)$. \qedhere
-\end{itemize}
+Đối với khoảng cách Euclid, các tiên đề metric được thỏa mãn hiển nhiên từ tính chất của chuẩn Euclid. Xét khoảng cách theo đường bay. Theo Định nghĩa~\ref{def:viewpoint}, mọi viewpoint hợp lệ đều có đường bay an toàn tới $v_0$, do đó hai viewpoint bất kỳ luôn nối được với nhau qua $v_0$ và khoảng cách giữa chúng hữu hạn. Tính không âm và tính đối xứng suy ra trực tiếp từ việc mỗi đoạn bay được có độ dài không âm và đi được theo cả hai chiều, đồng thời chuỗi rỗng cho $d(u,u) = 0$. Cuối cùng, với ba viewpoint $u, w, v$ bất kỳ, ghép chuỗi ngắn nhất từ $u$ tới $w$ với chuỗi ngắn nhất từ $w$ tới $v$ được một chuỗi hợp lệ từ $u$ tới $v$ dài $d(u,w) + d(w,v)$. Vì $d(u,v)$ là độ dài ngắn nhất, ta có bất đẳng thức tam giác $d(u,v) \le d(u,w) + d(w,v)$.
 \end{proof}
 
 Các cận xấp xỉ của pha 2 (Mục~\ref{sec:tsp-bounds}) chỉ cần $d$ là metric, nên áp dụng cho cả hai loại khoảng cách.
@@ -194,10 +185,10 @@ Các cận xấp xỉ của pha 2 (Mục~\ref{sec:tsp-bounds}) chỉ cần $d$ l
 \section{The Joint Problem}
 \label{sec:joint}
 
-Chi phí thực của nhiệm vụ là thời gian bay cộng thời gian dừng chụp. Với vận tốc $v_{\text{bay}}$ không đổi và thời gian $t_{\text{chụp}}$ cho mỗi lần chụp, chi phí quy về đơn vị độ dài là
+Chi phí thực của nhiệm vụ là thời gian bay cộng thời gian dừng chụp. Với vận tốc $v_{\text{flight}}$ không đổi và thời gian $t_{\text{hover}}$ cho mỗi lần chụp, chi phí quy về đơn vị độ dài là
 \begin{equation}
 \label{eq:joint}
-J(S, \pi) = L(\pi) + \lambda\, |S|, \qquad \lambda = v_{\text{bay}}\, t_{\text{chụp}} \ge 0 .
+J(S, \pi) = L(\pi) + \lambda\, |S|, \qquad \lambda = v_{\text{flight}}\, t_{\text{hover}} \ge 0 .
 \end{equation}
 
 \begin{problem}[Bài toán gộp]
@@ -207,13 +198,13 @@ Cho $A$, $\Pstar$, metric $d$ trên $V \cup \{v_0\}$ và $\lambda \ge 0$, tìm $
 
 Bài toán~\ref{prob:joint} là trường hợp riêng của bài toán covering tour~\cite{gendreau1997covering} với chi phí cố định cho mỗi đỉnh được thăm. Cách giải hai pha tối ưu theo thứ tự từ điển, $|S|$ trước rồi $L$; Mục~\ref{sec:decomposition} chứng minh cách này chỉ hợp lý khi $\lambda$ đủ lớn. Ví dụ ở Hình~\ref{fig:tradeoff} cho thấy tập phủ nhỏ nhất không cho chi phí nhỏ nhất khi $\lambda$ nhỏ.
 
-Bài toán~\ref{prob:joint} cũng là bản rời rạc của TSP with neighborhoods (Mục~\ref{sec:taxonomy}). Trong TSP with neighborhoods, mỗi phần tử bề mặt có một vùng gồm mọi vị trí nhìn thấy nó, và tour phải đi qua ít nhất một điểm của mỗi vùng. Bài toán gộp thay vùng liên tục của mảnh $p_i$ bằng tập hữu hạn $V_i = \{\, j \in V : p_i \in \cover(j) \,\}$ gồm các viewpoint lấy mẫu nhìn thấy nó, và $S$ phủ $\Pstar$ khi và chỉ khi $S$ chứa ít nhất một viewpoint của mỗi $V_i$. Hai trường hợp của $\lambda$:
+Bài toán~\ref{prob:joint} cũng là bản rời rạc của TSP with neighborhoods (Mục~\ref{sec:taxonomy}). Trong TSP with neighborhoods, mỗi phần tử bề mặt có một vùng gồm mọi vị trí nhìn thấy nó, và tour phải đi qua ít nhất một điểm của mỗi vùng. Bài toán gộp thay vùng liên tục của mảnh $p_i$ bằng tập hữu hạn $V_i = \{\, j \in V : p_i \in \cover(j) \,\}$ gồm các viewpoint lấy mẫu nhìn thấy nó, và $S$ phủ $\Pstar$ khi và chỉ khi $S$ chứa ít nhất một viewpoint của mỗi $V_i$. Có hai trường hợp:
 \begin{itemize}
   \item Khi $\lambda = 0$, $J = L$, và Bài toán~\ref{prob:joint} chính là TSP with neighborhoods trên các vùng rời rạc $V_i$.
   \item Khi $\lambda > 0$, mỗi viewpoint được thăm tốn thêm $\lambda$, là chi phí dừng chụp mà TSP with neighborhoods không có.
 \end{itemize}
 
-Sai số của cách giải hai pha (Mục~\ref{sec:decomposition}) vì vậy được tính so với bản rời rạc này. Phần chênh lệch giữa bản rời rạc và bài toán liên tục do bước lấy mẫu viewpoint gây ra, không do cách tách hai pha.
+Do đó, sai số của cách giải hai pha (Mục~\ref{sec:decomposition}) được tính so với bản rời rạc này. Phần chênh lệch giữa bản rời rạc và bài toán liên tục do bước lấy mẫu viewpoint gây ra, không do cách tách hai pha.
 
 \section{Computational Complexity}
 \label{sec:hardness}
@@ -225,12 +216,9 @@ Các chứng minh dưới đây quy dẫn từ hai bài toán NP-complete~\cite{
 Dạng quyết định của set cover, ``cho hệ tập $\{T_1, \dots, T_N\}$ trên tập phần tử $\mathcal{U}$ và số nguyên $K$, có $K$ tập phủ $\mathcal{U}$ hay không'', là NP-complete.
 \end{theorem}
 \begin{proof}
-\begin{itemize}
-  \item \emph{Thuộc NP.} Với chứng chỉ là họ chỉ số $X$, việc kiểm tra $|X| \le K$ và kiểm tra mọi phần tử thuộc một $T_j$ với $j \in X$ mất thời gian tuyến tính.
-  \item \emph{Quy dẫn.} Cho đồ thị $G = (U, E)$ và $K$, đặt $\mathcal{U} = E$ và với mỗi đỉnh $u$ một tập $T_u = \{e \in E : u \in e\}$. Phép dựng mất $O(|U| + |E|)$; Hình~\ref{fig:reductions}a cho một ví dụ.
-  \item \emph{Chiều thuận.} Nếu $X$ là vertex cover với $|X| = K$ thì mỗi cạnh $e = uw$ có một đầu mút, chẳng hạn $u$, thuộc $X$, và $e \in T_u$. Vậy $\{T_u : u \in X\}$ là $K$ tập phủ $E$.
-  \item \emph{Chiều nghịch.} Nếu $\{T_u : u \in X\}$ với $|X| = K$ phủ $E$ thì mỗi cạnh có một đầu mút thuộc $X$. Vậy $X$ là vertex cover gồm $K$ đỉnh. \qedhere
-\end{itemize}
+Bài toán thuộc NP, vì với chứng chỉ là họ chỉ số $X$, việc kiểm tra $|X| \le K$ và kiểm tra mọi phần tử thuộc một $T_j$ với $j \in X$ mất thời gian tuyến tính. Để chứng minh tính NP-khó, ta quy dẫn từ Vertex Cover. Cho đồ thị $G = (U, E)$ và $K$, đặt $\mathcal{U} = E$ và với mỗi đỉnh $u$ một tập $T_u = \{e \in E : u \in e\}$; phép dựng mất $O(|U| + |E|)$, và Hình~\ref{fig:reductions}a cho một ví dụ.
+
+Nếu $X$ là vertex cover với $|X| = K$ thì mỗi cạnh $e = uw$ có một đầu mút, chẳng hạn $u$, thuộc $X$, và $e \in T_u$; vậy $\{T_u : u \in X\}$ là $K$ tập phủ $E$. Ngược lại, nếu $\{T_u : u \in X\}$ với $|X| = K$ phủ $E$ thì mỗi cạnh có một đầu mút thuộc $X$, tức $X$ là vertex cover gồm $K$ đỉnh.
 \end{proof}
 
 \begin{theorem}[\cite{dinur2014analytical,feige1998threshold}]
@@ -245,11 +233,7 @@ Theo Định lý~\ref{thm:sc-inapprox}, cận $H(\Delta) \le \ln \Delta + 1$ c�
 Dạng quyết định của TSP metric, ``cho metric $d$ trên $n$ đỉnh và số $B$, có tour độ dài không quá $B$ hay không'', là NP-complete; dạng Euclid cũng NP-complete~\cite{papadimitriou1977euclidean}.
 \end{theorem}
 \begin{proof}
-\begin{itemize}
-  \item \emph{Thuộc NP.} Độ dài của một tour được tính trong $O(n)$.
-  \item \emph{Quy dẫn.} Cho đồ thị $G = (U, E)$ với $|U| = n \ge 3$, đặt $d(u,w) = 1$ nếu $uw \in E$, $d(u,w) = 2$ nếu ngược lại, $d(u,u) = 0$ và $B = n$. Mọi khoảng cách khác 0 thuộc $\{1, 2\}$ nên $d(u,w) \le 2 \le d(u,x) + d(x,w)$, tức $d$ là metric. Hình~\ref{fig:reductions}b cho một ví dụ với $n = 5$.
-  \item \emph{Tương đương.} Mọi tour có đúng $n$ cạnh, mỗi cạnh dài ít nhất 1, nên tour dài không quá $n$ khi và chỉ khi mọi cạnh của nó thuộc $E$, tức tour là một chu trình Hamilton của $G$. \qedhere
-\end{itemize}
+Bài toán thuộc NP vì độ dài của một tour được tính trong $O(n)$. Ta quy dẫn từ chu trình Hamilton. Cho đồ thị $G = (U, E)$ với $|U| = n \ge 3$, đặt $d(u,w) = 1$ nếu $uw \in E$, $d(u,w) = 2$ nếu ngược lại, $d(u,u) = 0$ và $B = n$. Mọi khoảng cách khác 0 thuộc $\{1, 2\}$ nên $d(u,w) \le 2 \le d(u,x) + d(x,w)$, tức $d$ là metric; Hình~\ref{fig:reductions}b cho một ví dụ với $n = 5$. Mọi tour có đúng $n$ cạnh, mỗi cạnh dài ít nhất 1, nên tour dài không quá $n$ khi và chỉ khi mọi cạnh của nó thuộc $E$, tức tour là một chu trình Hamilton của $G$.
 \end{proof}
 
 \begin{figure}[H]
@@ -264,15 +248,10 @@ Dạng quyết định của TSP metric, ``cho metric $d$ trên $n$ đỉnh và 
 Với mọi hằng số $\alpha \ge 1$, không có thuật toán thời gian đa thức nào xấp xỉ TSP với trọng số tùy ý trong hệ số $\alpha$, trừ khi $\mathrm{P} = \mathrm{NP}$.
 \end{theorem}
 \begin{proof}
-\begin{itemize}
-  \item Giả sử $\mathcal{A}$ là một thuật toán $\alpha$-xấp xỉ. Cho $G = (U, E)$ với $|U| = n$, đặt $d(u,w) = 1$ nếu $uw \in E$ và $d(u,w) = \alpha n + 1$ nếu ngược lại.
-  \item Nếu $G$ có chu trình Hamilton thì $\OPT_{\mathrm{TSP}} = n$, và $\mathcal{A}$ trả về tour dài không quá $\alpha n$.
-  \item Nếu không, mọi tour chứa một cạnh ngoài $E$ nên dài ít nhất $\alpha n + 1$.
-  \item So sánh độ dài tour của $\mathcal{A}$ với $\alpha n$ vì vậy quyết định được bài toán chu trình Hamilton trong thời gian đa thức. \qedhere
-\end{itemize}
+Giả sử $\mathcal{A}$ là một thuật toán $\alpha$-xấp xỉ. Cho $G = (U, E)$ với $|U| = n$, đặt $d(u,w) = 1$ nếu $uw \in E$ và $d(u,w) = \alpha n + 1$ nếu ngược lại. Nếu $G$ có chu trình Hamilton thì $\OPT_{\mathrm{TSP}} = n$, và $\mathcal{A}$ trả về tour dài không quá $\alpha n$. Nếu không, mọi tour chứa một cạnh ngoài $E$ nên dài ít nhất $\alpha n + 1$. Như vậy, chỉ cần so sánh độ dài tour của $\mathcal{A}$ với $\alpha n$ là quyết định được bài toán chu trình Hamilton trong thời gian đa thức.
 \end{proof}
 
-Instance trong chứng minh trên vi phạm bất đẳng thức tam giác. Vì vậy Bổ đề~\ref{lem:metric} là điều kiện cần cho mọi cận hệ số hằng ở pha 2.
+Instance trong chứng minh trên vi phạm bất đẳng thức tam giác. Vì vậy, Bổ đề~\ref{lem:metric} là điều kiện cần cho mọi cận hệ số hằng ở pha 2.
 
 \begin{theorem}
 \label{thm:joint-hard}
@@ -283,11 +262,9 @@ Bài toán~\ref{prob:joint} có hai tính chất sau:
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-\begin{itemize}
-  \item \emph{Ý (a), quy dẫn từ TSP metric.} Cho instance trên $\{u_0, \dots, u_N\}$, đặt $v_0 = u_0$, mỗi $u_j$ với $j \ge 1$ là một viewpoint $v_j$, giữ nguyên khoảng cách, và lấy $A$ là ma trận đơn vị cấp $N$. Tập phủ duy nhất là $S = V$, nên $J(S, \pi) = L(\pi) + \lambda N$. Hằng số $\lambda N$ không phụ thuộc $\pi$, nên lời giải tối ưu của bài toán gộp cho tour tối ưu của TSP.
-  \item \emph{Ý (b), quy dẫn từ set cover giữ tỉ số xấp xỉ.} Cho hệ tập $\{T_1, \dots, T_N\}$ trên $n$ phần tử, tạo một mảnh cho mỗi phần tử và một viewpoint $v_j$ cho mỗi tập, với $A_{ij} = 1$ khi và chỉ khi phần tử $i$ thuộc $T_j$. Đặt mọi viewpoint, kể cả $v_0$, tại cùng một vị trí với các hướng khác nhau, nên $d \equiv 0$, và đặt $\lambda = 1$.
-  \item Khi đó $J(S, \pi) = |S|$ với mọi $\pi$. Một thuật toán $\alpha$-xấp xỉ cho bài toán gộp vì vậy là một thuật toán $\alpha$-xấp xỉ cho set cover, và Định lý~\ref{thm:sc-inapprox} loại trừ $\alpha = (1-\varepsilon)\ln n$. \qedhere
-\end{itemize}
+Để chứng minh (a), ta quy dẫn từ TSP metric. Cho instance trên $\{u_0, \dots, u_N\}$, đặt $v_0 = u_0$, mỗi $u_j$ với $j \ge 1$ là một viewpoint $v_j$, giữ nguyên khoảng cách, và lấy $A$ là ma trận đơn vị cấp $N$. Tập phủ duy nhất là $S = V$, nên $J(S, \pi) = L(\pi) + \lambda N$. Hằng số $\lambda N$ không phụ thuộc $\pi$, nên lời giải tối ưu của bài toán gộp cho tour tối ưu của TSP.
+
+Đối với (b), ta dùng một phép quy dẫn từ set cover giữ nguyên tỉ số xấp xỉ. Cho hệ tập $\{T_1, \dots, T_N\}$ trên $n$ phần tử, tạo một mảnh cho mỗi phần tử và một viewpoint $v_j$ cho mỗi tập, với $A_{ij} = 1$ khi và chỉ khi phần tử $i$ thuộc $T_j$. Đặt mọi viewpoint, kể cả $v_0$, tại cùng một vị trí với các hướng khác nhau, nên $d \equiv 0$, và đặt $\lambda = 1$. Khi đó $J(S, \pi) = |S|$ với mọi $\pi$. Do đó, một thuật toán $\alpha$-xấp xỉ cho bài toán gộp cũng là một thuật toán $\alpha$-xấp xỉ cho set cover, và Định lý~\ref{thm:sc-inapprox} loại trừ $\alpha = (1-\varepsilon)\ln n$.
 \end{proof}
 
 Các viewpoint trùng vị trí trong ý (b) không phải trường hợp suy biến: UAV có thể đứng yên tại một vị trí và chụp theo nhiều hướng bằng cách xoay thân hoặc đổi góc ngẩng.

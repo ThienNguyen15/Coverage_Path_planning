@@ -108,8 +108,8 @@
 \newtheorem{definition}[theorem]{Định nghĩa}
 \newtheorem{problem}[theorem]{Bài toán}
 \newtheorem{remark}[theorem]{Nhận xét}
-% Proof head indented as a paragraph; \leavevmode sets the head on its own line
-% when the proof opens with a list, so the first bullet starts on the next line
+% Proof head indented as a paragraph and closed by a colon ("Chứng minh:");
+% the proof itself is written as running text
 \makeatletter
 \renewenvironment{proof}[1][\proofname]{\par
   \pushQED{\qed}%
@@ -117,7 +117,7 @@
   \trivlist
   \item[\hskip\labelsep\hskip\parindent
         \itshape
-    #1\@addpunct{.}]\leavevmode\ignorespaces
+    #1\@addpunct{:}]\leavevmode\ignorespaces
 }{%
   \popQED\endtrivlist\@endpefalse
 }
@@ -455,18 +455,18 @@ luatexbase.add_to_callback("pre_linebreak_filter", last_line_two_words, "mp.last
 \end{tikzpicture}
 \vspace{.85cm}
 
-% Instructor, group and the four members, sorted by given name; labels,
-% colons, names and student IDs each sit in their own aligned column
+% Instructor, group and the four members, sorted by given name; each label
+% carries its colon, names and student IDs sit in their own aligned columns
 \begin{table}[h!]
     \centering
     \renewcommand{\arraystretch}{1.2}
-    \begin{tabular}{l@{}l@{\hspace{1em}}l@{\hspace{2.5em}}l}
-        GVHD & : & Prof. Lê Hồng Trang & \\
-        Nhóm & : & NOOB & \\
-        SVTH & : & Tăng Tuấn Đạt & 2670262 \\
-             &   & Nguyễn Khánh Nam & 2670331 \\
-             &   & Nguyễn Quang Thiện & 2670376 \\
-             &   & Nguyễn Chánh Tín & 2670379
+    \begin{tabular}{l@{\hspace{1em}}l@{\hspace{2.5em}}l}
+        GVHD: & Prof. Lê Hồng Trang & \\
+        Nhóm: & NOOB & \\
+        SVTH: & Tăng Tuấn Đạt & 2670262 \\
+              & Nguyễn Khánh Nam & 2670331 \\
+              & Nguyễn Quang Thiện & 2670376 \\
+              & Nguyễn Chánh Tín & 2670379
     \end{tabular}
 \end{table}
 

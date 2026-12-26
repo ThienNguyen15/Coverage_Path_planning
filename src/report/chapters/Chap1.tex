@@ -7,10 +7,10 @@
 \section{Background and Motivation}
 \label{sec:background}
 
-Các công trình lớn như cầu, tượng đài, nhà cao tầng hay hệ thống đường ống ngày càng được kiểm tra định kỳ bằng UAV mang camera. Một kế hoạch bay dùng được phải thỏa hai yêu cầu:
+Các công trình lớn như cầu, tượng đài, nhà cao tầng hay hệ thống đường ống ngày càng được kiểm tra định kỳ bằng UAV mang camera. Một kế hoạch bay chỉ dùng được khi thỏa đồng thời hai yêu cầu:
 \begin{itemize}
-  \item \textbf{Độ phủ.} Mọi phần mặt ngoài nhìn thấy được phải xuất hiện trong ít nhất một ảnh, chụp trong giới hạn khoảng cách và góc nhìn của camera.
-  \item \textbf{Chi phí.} Tổng thời gian bay và dừng chụp phải nằm trong thời lượng pin của UAV.
+  \item \emph{Độ phủ}: mọi phần mặt ngoài nhìn thấy được phải xuất hiện trong ít nhất một ảnh, chụp trong giới hạn khoảng cách và góc nhìn của camera.
+  \item \emph{Chi phí}: tổng thời gian bay và dừng chụp phải nằm trong thời lượng pin của UAV.
 \end{itemize}
 
 Khi đã có mô hình 3D của công trình, kế hoạch được tính trước khi cất cánh. Đây là bài toán \textbf{lập kế hoạch đường đi phủ 3D với mô hình biết trước}, model-based 3D coverage path planning. Đầu vào gồm mô hình bề mặt, thông số camera và các ràng buộc an toàn. Đầu ra là một dãy viewpoint có thứ tự, mỗi viewpoint gồm vị trí của UAV và hướng của camera. Giữa hai kế hoạch cùng phủ hết phần bề mặt nhìn thấy được, kế hoạch có tổng thời gian bay và dừng chụp nhỏ hơn là kế hoạch tốt hơn. Hình~\ref{fig:problem} minh họa đầu vào và đầu ra của bài toán.
@@ -24,15 +24,15 @@ Bài toán chỉ phủ \textbf{mặt ngoài} của công trình, và UAV chỉ b
 \label{fig:problem}
 \end{figure}
 
-Bài toán chứa hai bài toán con NP-hard:
+Về mặt thuật toán, bài toán chứa hai bài toán con NP-hard:
 \begin{itemize}
-  \item \textbf{Chọn viewpoint.} Tìm ít viewpoint nhất sao cho mọi phần bề mặt được ít nhất một viewpoint nhìn thấy. Đây là bài toán phủ tập hợp (set cover)~\cite{karp1972reducibility}.
-  \item \textbf{Lập tour.} Tìm thứ tự bay ngắn nhất đi qua mọi viewpoint đã chọn rồi trở về điểm xuất phát. Đây là bài toán người du lịch (TSP).
+  \item \emph{Chọn viewpoint}: tìm ít viewpoint nhất sao cho mọi phần bề mặt được ít nhất một viewpoint nhìn thấy, tức bài toán phủ tập hợp (set cover)~\cite{karp1972reducibility}.
+  \item \emph{Lập tour}: tìm thứ tự bay ngắn nhất đi qua mọi viewpoint đã chọn rồi trở về điểm xuất phát, tức bài toán người du lịch (TSP).
 \end{itemize}
 
-Hai bài toán con không độc lập với nhau. Tập viewpoint nhỏ nhất chưa chắc cho đường bay ngắn nhất, vì một tập lớn hơn có thể trải đều hơn dọc theo công trình. Phần lớn các phương pháp vẫn giải hai bài toán con lần lượt, và lời giải khi đó chỉ là một xấp xỉ của bài toán gộp.
+Hai bài toán con này không độc lập với nhau. Tập viewpoint nhỏ nhất chưa chắc cho đường bay ngắn nhất, vì một tập lớn hơn có thể trải đều hơn dọc theo công trình. Dù vậy, phần lớn các phương pháp vẫn giải hai bài toán con lần lượt, và lời giải khi đó chỉ là một xấp xỉ của bài toán gộp.
 
-Báo cáo thực hiện Chủ đề~7 của môn Advanced Algorithms, \textit{3D coverage / inspection: viewpoint + set cover + TSP}.
+Đồ án này thực hiện Chủ đề~7 của môn Advanced Algorithms, \textit{3D coverage / inspection: viewpoint + set cover + TSP}.
 
 \section{Taxonomy of Existing Approaches}
 \label{sec:taxonomy}
@@ -51,8 +51,8 @@ Năm hướng tiếp cận dưới đây được sắp theo mức gắn kết t
 
 Hướng hai pha tách bài toán thành hai bài toán kinh điển và giải lần lượt (Hình~\ref{fig:two-phase}):
 \begin{itemize}
-  \item \textbf{Pha 1, chọn viewpoint.} Lấy mẫu nhiều viewpoint quanh công trình và xác định phần tử bề mặt mà mỗi viewpoint nhìn thấy, thu được một ma trận tầm nhìn nhị phân. Chọn tập con nhỏ nhất của các viewpoint lấy mẫu sao cho mọi phần tử được phủ là một instance của set cover, giải bằng greedy hoặc ILP.
-  \item \textbf{Pha 2, lập tour.} Giải TSP trên tập viewpoint đã chọn cùng điểm xuất phát, với khoảng cách là độ dài đường bay an toàn giữa hai viewpoint.
+  \item \emph{Pha 1, chọn viewpoint}: nhiều viewpoint được lấy mẫu quanh công trình, và phần tử bề mặt mà mỗi viewpoint nhìn thấy được xác định để thu được một ma trận tầm nhìn nhị phân. Việc chọn tập con nhỏ nhất của các viewpoint lấy mẫu sao cho mọi phần tử được phủ khi đó là một instance của set cover, giải bằng greedy hoặc ILP.
+  \item \emph{Pha 2, lập tour}: TSP được giải trên tập viewpoint đã chọn cùng điểm xuất phát, với khoảng cách là độ dài đường bay an toàn giữa hai viewpoint.
 \end{itemize}
 
 \begin{figure}[H]
@@ -63,14 +63,12 @@ Hướng hai pha tách bài toán thành hai bài toán kinh điển và giải 
 \end{figure}
 
 Phương pháp redundant roadmap~\cite{englot2012sampling} đi theo hướng này để kiểm tra thân tàu bằng phương tiện lặn tự hành mang sonar. Viewpoint được lấy mẫu cho tới khi mỗi phần tử bề mặt được nhìn thấy từ một số viewpoint cho trước, tập phủ được chọn từ roadmap dư thừa đó, rồi tour được dựng trên tập đã chọn. Bài báo chứng minh thuật toán đầy đủ theo xác suất: khi số mẫu tăng, xác suất để mọi phần tử phủ được đều được phủ tiến về 1. Với UAV mang camera, \cite{jing2016sampling} lấy mẫu viewpoint theo một trường thế quanh công trình để viewpoint tập trung ở khoảng cách chụp phù hợp, sau đó chọn tập phủ và lập tour theo đúng hai pha trên.
-\begin{itemize}
-  \item \textit{Ưu điểm.} Mỗi pha có bảo đảm riêng. Greedy cho tập phủ không lớn hơn $H(\Delta)$ lần tối ưu, với $\Delta$ là số phần tử nhiều nhất mà một viewpoint nhìn thấy~\cite{chvatal1979greedy}. ILP cho nghiệm tối ưu khi instance đủ nhỏ. Thuật toán Christofides cho tour không dài hơn $\num{1.5}$ lần tối ưu khi khoảng cách là metric~\cite{christofides1976worst}. Hai pha tách rời nên có thể thay bộ giải của từng pha và đo khoảng cách tới tối ưu bằng cận dưới của từng pha.
-  \item \textit{Hạn chế.} Pha 1 không biết đến chi phí di chuyển, nên bảo đảm của từng pha không chuyển thành bảo đảm cho tổng chi phí của nhiệm vụ. Độ phủ bị giới hạn bởi tập mẫu: phần bề mặt mà không viewpoint lấy mẫu nào nhìn thấy sẽ không bao giờ được phủ. Ma trận tầm nhìn cần một phép kiểm tra che khuất cho mỗi cặp viewpoint và phần tử nằm trong trường nhìn, nên chi phí tính tăng theo cả số mẫu lẫn độ mịn của bề mặt.
-\end{itemize}
+
+Điểm mạnh của cách tách này là mỗi pha có bảo đảm riêng. Greedy cho tập phủ không lớn hơn $H(\Delta)$ lần tối ưu, với $\Delta$ là số phần tử nhiều nhất mà một viewpoint nhìn thấy~\cite{chvatal1979greedy}; ILP cho nghiệm tối ưu khi instance đủ nhỏ; còn thuật toán Christofides cho tour không dài hơn $\num{1.5}$ lần tối ưu khi khoảng cách là metric~\cite{christofides1976worst}. Vì hai pha tách rời, bộ giải của từng pha có thể được thay thế, và khoảng cách tới tối ưu đo được bằng cận dưới của từng pha. Tuy nhiên, pha 1 không biết đến chi phí di chuyển, nên bảo đảm của từng pha không chuyển thành bảo đảm cho tổng chi phí của nhiệm vụ. Độ phủ cũng bị giới hạn bởi tập mẫu: phần bề mặt mà không viewpoint lấy mẫu nào nhìn thấy sẽ không bao giờ được phủ. Ngoài ra, ma trận tầm nhìn cần một phép kiểm tra che khuất cho mỗi cặp viewpoint và phần tử nằm trong trường nhìn, nên chi phí tính tăng theo cả số mẫu lẫn độ mịn của bề mặt.
 
 \subsection{Iterative viewpoint resampling}
 
-SIP~\cite{bircher2015structural,bircher2016three} bỏ hẳn bước tối thiểu hóa số viewpoint. Lập luận của các tác giả là khi camera chụp liên tục, số ảnh ít quan trọng hơn độ dài đường bay. Vì vậy SIP gán cho mỗi tam giác của lưới đúng một viewpoint, rồi tối ưu vị trí của các viewpoint này cùng với tour.
+SIP~\cite{bircher2015structural,bircher2016three} bỏ hẳn bước tối thiểu hóa số viewpoint. Lập luận của các tác giả là khi camera chụp liên tục, số ảnh ít quan trọng hơn độ dài đường bay. Vì vậy, SIP gán cho mỗi tam giác của lưới đúng một viewpoint, rồi tối ưu vị trí của các viewpoint này cùng với tour.
 
 Đầu vào là lưới tam giác có pháp tuyến hướng ra ngoài. UAV đa cánh quạt được mô hình với bốn bậc tự do gồm vị trí và góc hướng. Camera gắn cứng vào thân với góc ngẩng cố định, nên muốn đổi hướng nhìn theo phương ngang thì UAV phải xoay cả thân. Phiên bản mở rộng~\cite{bircher2016three} hỗ trợ thêm UAV cánh bằng theo mô hình Dubins và cấu hình nhiều camera gắn cứng.
 
@@ -85,20 +83,18 @@ Hai nhóm đầu cho một khối đa diện lồi loe rộng dần khi ra xa ta
 
 SIP chạy theo ba pha (Hình~\ref{fig:sip}):
 \begin{itemize}
-  \item \textbf{Pha 1, khởi tạo.} Khi chưa có tour, viewpoint của mỗi tam giác là điểm hợp lệ gần nhất với điểm nằm trên pháp tuyến qua trọng tâm tam giác, cách tam giác $(d_{\min} + d_{\max})/2$. Chi phí giữa các cặp viewpoint được tính như ở pha 3, rồi TSP được giải để có tour đầu tiên.
-  \item \textbf{Pha 2, lấy mẫu lại viewpoint.} Gọi $g^{k-1}$ là viewpoint hiện tại của một tam giác, $g_p$ và $g_s$ là viewpoint đứng trước và đứng sau nó trên tour hiện tại. Trên mỗi lát, SIP giải bài toán quy hoạch toàn phương lồi
+  \item \emph{Pha 1, khởi tạo}: khi chưa có tour, viewpoint của mỗi tam giác là điểm hợp lệ gần nhất với điểm nằm trên pháp tuyến qua trọng tâm tam giác, cách tam giác $(d_{\min} + d_{\max})/2$. Chi phí giữa các cặp viewpoint được tính như ở pha 3, rồi TSP được giải để có tour đầu tiên.
+  \item \emph{Pha 2, lấy mẫu lại viewpoint}: gọi $g^{k-1}$ là viewpoint hiện tại của một tam giác, $g_p$ và $g_s$ là viewpoint đứng trước và đứng sau nó trên tour hiện tại. Trên mỗi lát, SIP giải bài toán quy hoạch toàn phương lồi
   \[
     \min_{g}\ \lVert g - g_p \rVert^2 + \lVert g - g_s \rVert^2 + D\, \lVert g - g^{k-1} \rVert^2,
   \]
   trong đó hai số hạng đầu kéo viewpoint về phía hai viewpoint kề để rút ngắn tour, còn số hạng thứ ba với trọng số $D$ giữ viewpoint không rời xa vị trí cũ; mã nguồn công bố dùng $D = 1$. Với vị trí vừa tìm, góc hướng $\psi$ được dò trên một lưới giá trị: trong các góc hướng giữ cả tam giác trong trường nhìn, SIP chọn góc cực tiểu $(\psi - \alpha_p)^2/d_p + (\psi - \alpha_s)^2/d_s$, với $\alpha_p$, $\alpha_s$ là hướng của đoạn bay tới và đoạn bay đi, $d_p$, $d_s$ là độ dài của chúng. Lát có tổng hai chi phí nhỏ nhất cho viewpoint mới $g^k$.
-  \item \textbf{Pha 3, lập lại tour.} Chi phí giữa hai viewpoint là thời gian bay, bằng giá trị lớn hơn giữa thời gian tịnh tiến với vận tốc tối đa và thời gian xoay góc hướng với tốc độ quay tối đa. Đường nối là đoạn thẳng nếu đoạn thẳng không va chạm, và là đường vòng do RRT*~\cite{karaman2011sampling} tìm trong trường hợp ngược lại. LKH~\cite{helsgaun2000effective} giải lại TSP trên toàn bộ $n$ viewpoint với ma trận chi phí mới. Ma trận này đối xứng với UAV đa cánh quạt; với UAV cánh bằng, đường bay từ $a$ tới $b$ khác đường từ $b$ tới $a$, nên SIP giải TSP bất đối xứng.
+  \item \emph{Pha 3, lập lại tour}: chi phí giữa hai viewpoint là thời gian bay, bằng giá trị lớn hơn giữa thời gian tịnh tiến với vận tốc tối đa và thời gian xoay góc hướng với tốc độ quay tối đa. Đường nối là đoạn thẳng nếu đoạn thẳng không va chạm, và là đường vòng do RRT*~\cite{karaman2011sampling} tìm trong trường hợp ngược lại. LKH~\cite{helsgaun2000effective} giải lại TSP trên toàn bộ $n$ viewpoint với ma trận chi phí mới. Ma trận này đối xứng với UAV đa cánh quạt; với UAV cánh bằng, đường bay từ $a$ tới $b$ khác đường từ $b$ tới $a$, nên SIP giải TSP bất đối xứng.
 \end{itemize}
 
-SIP lặp lại pha 2 và pha 3 cho tới khi đủ số vòng lặp cho trước $N_{\max}$.
-\begin{itemize}
-  \item \textit{Ưu điểm.} Mỗi tam giác được phủ theo cách xây dựng, vì viewpoint của nó luôn nằm trong miền nhìn thấy tam giác đó. Vị trí viewpoint được điều chỉnh theo tour, nên việc chọn viewpoint có tính tới chi phí di chuyển, điều mà cách giải hai pha không làm. SIP còn hỗ trợ UAV cánh bằng và cấu hình nhiều camera gắn cứng.
-  \item \textit{Hạn chế.} Số viewpoint bằng số tam giác, tức là một tham số đầu vào chứ không phải kết quả tối ưu. Lưới vì vậy phải được giảm số mặt mạnh tay, và việc giảm số mặt làm sai lệch hình học của công trình. Vòng lặp chỉ cải thiện cục bộ: bài toán quy hoạch toàn phương kéo viewpoint về vị trí cũ của hai viewpoint kề chứ không cực tiểu trực tiếp độ dài tour, và LKH là heuristic, nên tour không chắc ngắn đi sau mỗi vòng và không có cận nào so với tối ưu. Mỗi vòng giải $N_c$ bài toán quy hoạch toàn phương cho mỗi tam giác, tính chi phí cho tới $O(n^2)$ cặp viewpoint, mỗi cặp có thể cần một lần chạy RRT*, và giải TSP trên $n$ đỉnh, nên thời gian tính tăng nhanh theo số tam giác.
-\end{itemize}
+Pha 2 và pha 3 được lặp lại cho tới khi đủ số vòng lặp cho trước $N_{\max}$.
+
+Nhờ cách xây dựng này, mỗi tam giác luôn được phủ, vì viewpoint của nó luôn nằm trong miền nhìn thấy tam giác đó. Vị trí viewpoint được điều chỉnh theo tour, nên việc chọn viewpoint có tính tới chi phí di chuyển, điều mà cách giải hai pha không làm; SIP còn hỗ trợ UAV cánh bằng và cấu hình nhiều camera gắn cứng. Mặt khác, số viewpoint bằng số tam giác, tức là một tham số đầu vào chứ không phải kết quả tối ưu. Do đó, lưới phải được giảm số mặt mạnh tay, và việc giảm số mặt làm sai lệch hình học của công trình. Vòng lặp cũng chỉ cải thiện cục bộ: bài toán quy hoạch toàn phương kéo viewpoint về vị trí cũ của hai viewpoint kề chứ không cực tiểu trực tiếp độ dài tour, và LKH là heuristic, nên tour không chắc ngắn đi sau mỗi vòng và không có cận nào so với tối ưu. Về thời gian, mỗi vòng giải $N_c$ bài toán quy hoạch toàn phương cho mỗi tam giác, tính chi phí cho tới $O(n^2)$ cặp viewpoint, mỗi cặp có thể cần một lần chạy RRT*, và giải TSP trên $n$ đỉnh, nên thời gian tính tăng nhanh theo số tam giác.
 
 \begin{figure}[H]
 \centering
@@ -117,19 +113,17 @@ HCPP~\cite{cao2020hierarchical} giảm cỡ bài toán bằng một khung phân 
 \caption[Khung phân cấp hai mức của HCPP]{Khung phân cấp hai mức của HCPP. (a) Mức trên chia không gian quanh công trình thành các không gian con với độ phân giải khác nhau và cố định thứ tự duyệt chúng trước. (b) Mức dưới tìm đường đi phủ bên trong từng không gian con rồi nối các đường đi theo thứ tự đó; nét đứt là đoạn nối giữa hai không gian con}
 \label{fig:hcpp}
 \end{figure}
-\begin{itemize}
-  \item \textit{Ưu điểm.} Mỗi bài toán con nhỏ, nên thời gian tính giảm mạnh so với giải trên toàn bộ công trình.
-  \item \textit{Hạn chế.} Thứ tự giữa các vùng được cố định trước khi biết đường đi bên trong từng vùng, nên đường đi mất tối ưu ở chỗ nối giữa các vùng. Phương pháp không có bảo đảm nào về số viewpoint hay độ dài đường đi.
-\end{itemize}
+
+Vì mỗi bài toán con nhỏ, thời gian tính giảm mạnh so với giải trên toàn bộ công trình. Cái giá phải trả là thứ tự giữa các vùng được cố định trước khi biết đường đi bên trong từng vùng, nên đường đi mất tối ưu ở chỗ nối giữa các vùng; phương pháp cũng không có bảo đảm nào về số viewpoint hay độ dài đường đi.
 
 \subsection{Skeleton-guided decomposition}
 
 FC-Planner~\cite{feng2024fcplanner} cũng phân rã bài toán, nhưng phân rã theo hình học của chính công trình thay vì theo không gian tự do. Đầu vào là đám mây điểm bề mặt, không cần lưới tam giác; điều kiện duy nhất là bên trong công trình không có điểm. Phương pháp gồm bốn bước (Hình~\ref{fig:fcplanner}):
 \begin{itemize}
-  \item \textbf{Phân rã theo skeleton.} Đám mây điểm được chuẩn hóa vào hình cầu đơn vị. Với mỗi điểm, FC-Planner lấy các điểm lân cận nằm gần một mặt phẳng cắt qua nó, chọn hướng mặt phẳng sao cho pháp tuyến của các điểm lân cận ít biến thiên nhất, rồi đặt điểm skeleton ở vị trí gần nhất với các đường thẳng mang những pháp tuyến đó. Tập điểm skeleton này được làm trơn bằng bình phương tối thiểu di động một chiều để thành một đồ thị. Đồ thị được tách thành nhánh tại các đỉnh có bậc lớn hơn 2, và một nhánh bị tách tiếp khi hướng của nó lệch quá một ngưỡng góc. Sau cùng, các mặt phẳng cắt dọc theo mỗi nhánh gán từng điểm bề mặt cho đúng một nhánh; mỗi nhánh cùng các điểm của nó là một không gian con có hình học đơn giản.
-  \item \textbf{Sinh viewpoint.} Tia từ điểm skeleton tới điểm bề mặt được dùng vào hai việc. Phần tia nằm trong công trình đánh dấu các voxel bên trong, nhờ đó không cần lưới kín để phân biệt trong và ngoài. Phần tia kéo dài ra ngoài sinh một viewpoint năm bậc tự do, gồm vị trí, góc ngẩng của gimbal và góc hướng, đặt cách bề mặt một khoảng cho trước và nhìn ngược về điểm bề mặt. Tầm nhìn được kiểm tra bằng dò tia hai chiều trên lưới voxel: tia được duyệt đồng thời từ hai đầu và dừng ngay khi gặp voxel bị chiếm.
-  \item \textbf{Thu gọn viewpoint.} Viewpoint được sắp theo số voxel nhìn thấy. Mỗi viewpoint còn hoạt động hút các viewpoint lân cận nhìn thấy ít voxel hơn trong một bán kính phụ thuộc khoảng cách và góc nhìn: vị trí và hướng của nó được kéo về phía các viewpoint này theo một mô hình giống lực hấp dẫn, rồi các viewpoint bị hút được loại khỏi tập. Các voxel còn chưa được phủ sau bước này được lấy mẫu bổ sung.
-  \item \textbf{Lập kế hoạch phân cấp.} Khoảng cách giữa hai viewpoint là độ dài đường đi A* trên lưới voxel. Ở mức toàn cục, LKH giải một bài toán TSP bất đối xứng (ATSP) trên tâm của các không gian con để xác định thứ tự thăm. Ở mức cục bộ, viewpoint đầu và cuối của mỗi không gian con được chọn cho khớp với không gian con đứng trước và đứng sau, rồi các TSP mở có hai đầu cố định được giải song song bằng LKH. Tour ghép lại được tinh chỉnh bằng 2-opt ngẫu nhiên quanh các chỗ nối, và quỹ đạo cuối cùng được tối ưu trong các hành lang bay an toàn.
+  \item \emph{Phân rã theo skeleton}: đám mây điểm được chuẩn hóa vào hình cầu đơn vị. Với mỗi điểm, FC-Planner lấy các điểm lân cận nằm gần một mặt phẳng cắt qua nó, chọn hướng mặt phẳng sao cho pháp tuyến của các điểm lân cận ít biến thiên nhất, rồi đặt điểm skeleton ở vị trí gần nhất với các đường thẳng mang những pháp tuyến đó. Tập điểm skeleton này được làm trơn bằng bình phương tối thiểu di động một chiều để thành một đồ thị. Đồ thị được tách thành nhánh tại các đỉnh có bậc lớn hơn 2, và một nhánh bị tách tiếp khi hướng của nó lệch quá một ngưỡng góc. Sau cùng, các mặt phẳng cắt dọc theo mỗi nhánh gán từng điểm bề mặt cho đúng một nhánh; mỗi nhánh cùng các điểm của nó là một không gian con có hình học đơn giản.
+  \item \emph{Sinh viewpoint}: tia nối điểm skeleton với điểm bề mặt được dùng vào hai việc. Phần tia nằm trong công trình đánh dấu các voxel bên trong, nhờ đó không cần lưới kín để phân biệt trong và ngoài. Phần tia kéo dài ra ngoài sinh một viewpoint năm bậc tự do, gồm vị trí, góc ngẩng của gimbal và góc hướng, đặt cách bề mặt một khoảng cho trước và nhìn ngược về điểm bề mặt. Tầm nhìn được kiểm tra bằng dò tia hai chiều trên lưới voxel: tia được duyệt đồng thời từ hai đầu và dừng ngay khi gặp voxel bị chiếm.
+  \item \emph{Thu gọn viewpoint}: các viewpoint được sắp theo số voxel nhìn thấy. Mỗi viewpoint còn hoạt động hút các viewpoint lân cận nhìn thấy ít voxel hơn trong một bán kính phụ thuộc khoảng cách và góc nhìn: vị trí và hướng của nó được kéo về phía các viewpoint này theo một mô hình giống lực hấp dẫn, rồi các viewpoint bị hút được loại khỏi tập. Các voxel còn chưa được phủ sau bước này được lấy mẫu bổ sung.
+  \item \emph{Lập kế hoạch phân cấp}: khoảng cách giữa hai viewpoint là độ dài đường đi A* trên lưới voxel. Ở mức toàn cục, LKH giải một bài toán TSP bất đối xứng (ATSP) trên tâm của các không gian con để xác định thứ tự thăm. Ở mức cục bộ, viewpoint đầu và cuối của mỗi không gian con được chọn cho khớp với không gian con đứng trước và đứng sau, rồi các TSP mở có hai đầu cố định được giải song song bằng LKH. Tour ghép lại được tinh chỉnh bằng 2-opt ngẫu nhiên quanh các chỗ nối, và quỹ đạo cuối cùng được tối ưu trong các hành lang bay an toàn.
 \end{itemize}
 
 \begin{figure}[H]
@@ -139,51 +133,36 @@ FC-Planner~\cite{feng2024fcplanner} cũng phân rã bài toán, nhưng phân rã
 \label{fig:fcplanner}
 \end{figure}
 
-Bước thu gọn viewpoint là một heuristic cho set cover: nó cho tập viewpoint nhỏ nhưng không có cận nào so với tập phủ nhỏ nhất.
-\begin{itemize}
-  \item \textit{Ưu điểm.} Mỗi TSP cục bộ và mỗi lần chạy A* chỉ liên quan tới viewpoint của một không gian con, nên các bài toán con nhỏ và chạy song song được. Theo kết quả công bố trên ba cảnh benchmark~\cite{feng2024fcplanner}, FC-Planner nhanh hơn SIP và HCPP 1--2 bậc độ lớn và đạt độ phủ cao hơn. Phương pháp không cần lưới kín hay bước tiền xử lý tách không gian tự do.
-  \item \textit{Hạn chế.} Số viewpoint không có cận so với tối ưu. Thứ tự giữa các không gian con được chọn theo tâm của chúng trước khi biết tour bên trong, nên tour có thể dài hơn tour tối ưu toàn cục; thí nghiệm ablation của bài báo cho thấy giải một TSP toàn cục trên cùng tập viewpoint cho tour ngắn hơn nhưng chậm hơn. Chất lượng phân rã phụ thuộc vào skeleton, nên phương pháp hợp với công trình dạng ống, dạng tháp hay có nhiều nhánh, kém hợp với bề mặt phẳng trải rộng, và cần đám mây điểm không có nhiễu bên trong.
-\end{itemize}
+Bước thu gọn viewpoint thực chất là một heuristic cho set cover: nó cho tập viewpoint nhỏ nhưng không có cận nào so với tập phủ nhỏ nhất. Bù lại, mỗi TSP cục bộ và mỗi lần chạy A* chỉ liên quan tới viewpoint của một không gian con, nên các bài toán con nhỏ và chạy song song được. Theo kết quả công bố trên ba cảnh benchmark~\cite{feng2024fcplanner}, FC-Planner nhanh hơn SIP và HCPP 1--2 bậc độ lớn và đạt độ phủ cao hơn, đồng thời không cần lưới kín hay bước tiền xử lý tách không gian tự do. Hạn chế của phương pháp nằm ở ba điểm. Số viewpoint không có cận so với tối ưu. Thứ tự giữa các không gian con được chọn theo tâm của chúng trước khi biết tour bên trong, nên tour có thể dài hơn tour tối ưu toàn cục; thí nghiệm ablation của bài báo cho thấy giải một TSP toàn cục trên cùng tập viewpoint cho tour ngắn hơn nhưng chậm hơn. Cuối cùng, chất lượng phân rã phụ thuộc vào skeleton, nên phương pháp hợp với công trình dạng ống, dạng tháp hay có nhiều nhánh, kém hợp với bề mặt phẳng trải rộng, và cần đám mây điểm không có nhiễu bên trong.
 
 \subsection{Joint optimisation}
 
-Hướng này chọn tập viewpoint và thứ tự bay trong cùng một bài toán tối ưu, với hàm mục tiêu là đúng chi phí của nhiệm vụ. Khi UAV bay với vận tốc $v_{\text{bay}}$ không đổi và dừng một khoảng $t_{\text{chụp}}$ cho mỗi ảnh, tổng thời gian bay và dừng chụp, nhân với $v_{\text{bay}}$ để quy về đơn vị độ dài, là
+Hướng này chọn tập viewpoint và thứ tự bay trong cùng một bài toán tối ưu, với hàm mục tiêu là đúng chi phí của nhiệm vụ. Khi UAV bay với vận tốc $v_{\text{flight}}$ không đổi và dừng một khoảng $t_{\text{hover}}$ cho mỗi ảnh, tổng thời gian bay và dừng chụp, nhân với $v_{\text{flight}}$ để quy về đơn vị độ dài, là
 \[
-  J = L + \lambda\, |S|, \qquad \lambda = v_{\text{bay}}\, t_{\text{chụp}},
+  J = L + \lambda\, |S|, \qquad \lambda = v_{\text{flight}}\, t_{\text{hover}},
 \]
 trong đó $S$ là tập viewpoint được chọn, $L$ là độ dài tour qua $S$ và điểm cất cánh, còn $\lambda$ là quãng đường UAV bay được trong thời gian của một lần dừng chụp.
 
-Cách giải hai pha cực tiểu $|S|$ trước rồi mới cực tiểu $L$ trên tập đã chọn, tức ngầm coi một lần dừng chụp đắt hơn mọi quãng bay. Bài toán gộp đánh đổi hai thành phần theo đúng tỉ giá $\lambda$: thêm một viewpoint chỉ có lợi khi nó làm tour ngắn đi hơn $\lambda$. Hình~\ref{fig:tradeoff} minh họa sự khác biệt trên hai tập phủ của cùng một bức tường:
-\begin{itemize}
-  \item Tập $A$ có hai viewpoint và tour dài $L_A = \num{51.3}$~m; tập $B$ có ba viewpoint và tour dài $L_B = \num{43.8}$~m. Cách giải hai pha luôn chọn $A$, bất kể $\lambda$.
-  \item Với $\lambda = 4$~m, chẳng hạn bay 2~m/s và dừng 2~s cho mỗi ảnh, $J_A = \num{59.3}$~m còn $J_B = \num{55.8}$~m, nên tập có nhiều viewpoint hơn lại rẻ hơn.
-  \item Hai chi phí bằng nhau tại $\lambda^\star = L_A - L_B = \num{7.5}$~m, và $A$ chỉ rẻ hơn khi $\lambda > \lambda^\star$. Khi camera chụp liên tục trong lúc bay, $\lambda$ gần bằng 0 và độ dài đường bay quyết định chi phí, đúng như lập luận của SIP.
-\end{itemize}
+Cách giải hai pha cực tiểu $|S|$ trước rồi mới cực tiểu $L$ trên tập đã chọn, tức ngầm coi một lần dừng chụp có chi phí cao hơn mọi quãng bay. Bài toán gộp đánh đổi hai thành phần theo đúng tỉ giá $\lambda$: thêm một viewpoint chỉ có lợi khi nó làm tour ngắn đi hơn $\lambda$. Hình~\ref{fig:tradeoff} minh họa sự khác biệt trên hai tập phủ của cùng một bức tường. Tập $A$ có hai viewpoint và tour dài $L_A = \num{51.3}$~m, còn tập $B$ có ba viewpoint và tour dài $L_B = \num{43.8}$~m; cách giải hai pha luôn chọn $A$, bất kể $\lambda$. Với $\lambda = 4$~m, chẳng hạn bay 2~m/s và dừng 2~s cho mỗi ảnh, ta có $J_A = \num{59.3}$~m và $J_B = \num{55.8}$~m, nghĩa là tập có nhiều viewpoint hơn lại có chi phí thấp hơn. Hai chi phí bằng nhau tại $\lambda^\star = L_A - L_B = \num{7.5}$~m, và $A$ chỉ có chi phí thấp hơn khi $\lambda > \lambda^\star$. Khi camera chụp liên tục trong lúc bay, $\lambda$ gần bằng 0 và độ dài đường bay quyết định chi phí, đúng như lập luận của SIP.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{illustrations/fig_tradeoff.pdf}
-\caption[Đánh đổi giữa số viewpoint và độ dài tour]{Hai tập phủ của cùng một bức tường. (a) Tập $A$ có $|S| = 2$, tour dài $L_A = \num{51.3}$~m. (b) Tập $B$ có $|S| = 3$ nhưng tour ngắn hơn, $L_B = \num{43.8}$~m. (c) Chi phí $J = L + \lambda |S|$ của hai tập là hai đường thẳng cắt nhau tại $\lambda^\star = L_A - L_B = \num{7.5}$~m. Cách giải hai pha luôn chọn $A$, trong khi $B$ rẻ hơn mỗi khi $\lambda < \lambda^\star$}
+\caption[Đánh đổi giữa số viewpoint và độ dài tour]{Hai tập phủ của cùng một bức tường. (a) Tập $A$ có $|S| = 2$, tour dài $L_A = \num{51.3}$~m. (b) Tập $B$ có $|S| = 3$ nhưng tour ngắn hơn, $L_B = \num{43.8}$~m. (c) Chi phí $J = L + \lambda |S|$ của hai tập là hai đường thẳng cắt nhau tại $\lambda^\star = L_A - L_B = \num{7.5}$~m. Cách giải hai pha luôn chọn $A$, trong khi $B$ có chi phí thấp hơn mỗi khi $\lambda < \lambda^\star$}
 \label{fig:tradeoff}
 \end{figure}
 
 Bài toán gộp có hai cách phát biểu, tùy theo viewpoint được chọn trong một tập rời rạc hay trong không gian liên tục (Hình~\ref{fig:joint}):
 \begin{itemize}
-  \item \textbf{Covering tour.} Cho tập đỉnh $V$ được phép thăm và tập đỉnh $W$ cần phủ, bài toán covering tour~\cite{gendreau1997covering} tìm chu trình ngắn nhất xuất phát từ một đỉnh cho trước và đi qua một tập con của $V$, sao cho mỗi đỉnh của $W$ được phủ bởi ít nhất một đỉnh trên chu trình. Bài báo giải chính xác bài toán bằng branch-and-cut và đề xuất một heuristic ghép một heuristic TSP với một heuristic set cover.
-  \item \textbf{TSP với vùng lân cận.} Khi vị trí viewpoint được chọn tự do, mỗi phần tử bề mặt ứng với vùng các vị trí nhìn thấy nó, và tour phải đi qua mọi vùng này; ở chỗ các vùng chồng lên nhau, một vị trí dừng phục vụ được nhiều phần tử. Đây là TSP with neighborhoods. Thuật toán trong~\cite{arkin1994approximation} đạt hệ số xấp xỉ hằng khi các vùng lân cận trong mặt phẳng có dạng đặc biệt, chẳng hạn các bản tịnh tiến của cùng một miền lồi.
+  \item \emph{Covering tour}: cho tập đỉnh $V$ được phép thăm và tập đỉnh $W$ cần phủ, bài toán covering tour~\cite{gendreau1997covering} tìm chu trình ngắn nhất xuất phát từ một đỉnh cho trước và đi qua một tập con của $V$, sao cho mỗi đỉnh của $W$ được phủ bởi ít nhất một đỉnh trên chu trình; bài báo giải chính xác bài toán bằng branch-and-cut và đề xuất một heuristic ghép một heuristic TSP với một heuristic set cover.
+  \item \emph{TSP với vùng lân cận}: vị trí viewpoint được chọn tự do, mỗi phần tử bề mặt ứng với vùng các vị trí nhìn thấy nó, và tour phải đi qua mọi vùng này; ở chỗ các vùng chồng lên nhau, một vị trí dừng phục vụ được nhiều phần tử. Đây là TSP with neighborhoods, và thuật toán trong~\cite{arkin1994approximation} đạt hệ số xấp xỉ hằng khi các vùng lân cận trong mặt phẳng có dạng đặc biệt, chẳng hạn các bản tịnh tiến của cùng một miền lồi.
 \end{itemize}
 
-Hai cách phát biểu nối với nhau qua bước lấy mẫu:
-\begin{itemize}
-  \item Thay vùng của mỗi phần tử bề mặt bằng các viewpoint lấy mẫu nằm trong vùng đó, yêu cầu tour đi qua mọi vùng trở thành yêu cầu tour thăm, với mỗi phần tử, ít nhất một viewpoint nhìn thấy nó. Đó chính là covering tour với $V$ là tập viewpoint lấy mẫu, $W$ là tập phần tử bề mặt và quan hệ phủ là quan hệ nhìn thấy.
-  \item Với cùng hàm chi phí, nghiệm tối ưu của covering tour không bao giờ rẻ hơn nghiệm tối ưu của TSP với vùng lân cận, vì viewpoint chỉ được chọn trong tập mẫu.
-\end{itemize}
+Hai cách phát biểu nối với nhau qua bước lấy mẫu. Khi vùng của mỗi phần tử bề mặt được thay bằng các viewpoint lấy mẫu nằm trong vùng đó, yêu cầu tour đi qua mọi vùng trở thành yêu cầu tour thăm, với mỗi phần tử, ít nhất một viewpoint nhìn thấy nó. Đó chính là covering tour với $V$ là tập viewpoint lấy mẫu, $W$ là tập phần tử bề mặt và quan hệ phủ là quan hệ nhìn thấy. Với cùng hàm chi phí, nghiệm tối ưu của covering tour do đó không bao giờ có chi phí thấp hơn nghiệm tối ưu của TSP với vùng lân cận, vì viewpoint chỉ được chọn trong tập mẫu.
 
-Chi phí dừng chụp không làm đổi dạng của hai bài toán: mỗi viewpoint trên tour có đúng hai cạnh, nên cộng $\lambda/2$ vào độ dài cạnh cho mỗi đầu mút là viewpoint thì độ dài tour tăng đúng $\lambda\, |S|$. Vì vậy cả hai cách phát biểu đều tối ưu đúng chi phí $J$ của nhiệm vụ.
-\begin{itemize}
-  \item \textit{Ưu điểm.} Không có sai số do tách bài toán; nghiệm tối ưu của bài toán gộp là mốc chuẩn để đánh giá các hướng còn lại.
-  \item \textit{Hạn chế.} Bài toán chứa cả set cover lẫn TSP làm trường hợp riêng. Khi mọi viewpoint và điểm cất cánh trùng vị trí, tour dài 0 và $J = \lambda\, |S|$, nên bài toán chỉ còn là set cover; khi mỗi viewpoint là viewpoint duy nhất nhìn thấy một phần tử nào đó, mọi viewpoint phải được thăm và bài toán chỉ còn là TSP. Vì vậy thuật toán chính xác chỉ giải được instance nhỏ. Bài toán còn cần khoảng cách giữa mọi cặp viewpoint lấy mẫu, trong khi cách giải hai pha chỉ cần khoảng cách giữa các viewpoint đã chọn. Các cận hệ số hằng chỉ có với những lớp vùng lân cận đặc biệt, trong khi miền nhìn thấy một phần tử bề mặt 3D có che khuất không thuộc các lớp đó.
-\end{itemize}
+Chi phí dừng chụp không làm đổi dạng của hai bài toán: mỗi viewpoint trên tour có đúng hai cạnh, nên cộng $\lambda/2$ vào độ dài cạnh cho mỗi đầu mút là viewpoint thì độ dài tour tăng đúng $\lambda\, |S|$. Vì vậy, cả hai cách phát biểu đều tối ưu đúng chi phí $J$ của nhiệm vụ.
+
+Lợi thế của hướng tối ưu gộp là không có sai số do tách bài toán, nên nghiệm tối ưu của bài toán gộp là mốc chuẩn để đánh giá các hướng còn lại. Trở ngại chính là độ khó: bài toán chứa cả set cover lẫn TSP làm trường hợp riêng. Khi mọi viewpoint và điểm cất cánh trùng vị trí, tour dài 0 và $J = \lambda\, |S|$, nên bài toán chỉ còn là set cover; khi mỗi viewpoint là viewpoint duy nhất nhìn thấy một phần tử nào đó, mọi viewpoint phải được thăm và bài toán chỉ còn là TSP. Do đó, thuật toán chính xác chỉ giải được instance nhỏ. Bài toán còn cần khoảng cách giữa mọi cặp viewpoint lấy mẫu, trong khi cách giải hai pha chỉ cần khoảng cách giữa các viewpoint đã chọn. Các cận hệ số hằng cũng chỉ có với những lớp vùng lân cận đặc biệt, trong khi miền nhìn thấy một phần tử bề mặt 3D có che khuất không thuộc các lớp đó.
 
 \begin{figure}[H]
 \centering
@@ -197,16 +176,16 @@ Chi phí dừng chụp không làm đổi dạng của hai bài toán: mỗi vie
 
 Các phương pháp trên khác nhau về biểu diễn bề mặt, quy tắc tầm nhìn và ý nghĩa của số viewpoint, nên số liệu công bố của chúng không so sánh trực tiếp được với nhau hay với phương pháp đề xuất:
 \begin{itemize}
-  \item \textbf{Tập bề mặt cần phủ được định nghĩa khác nhau.} Mỗi phương pháp chia bề mặt thành các phần tử theo biểu diễn mà nó dùng (Hình~\ref{fig:representations}), và độ phủ là tỉ lệ phần tử được chụp:
+  \item \emph{Tập bề mặt cần phủ được định nghĩa khác nhau}: mỗi phương pháp chia bề mặt thành các phần tử theo biểu diễn mà nó dùng (Hình~\ref{fig:representations}), và độ phủ là tỉ lệ phần tử được chụp.
   \begin{itemize}
     \item \textit{Lưới tam giác} xấp xỉ bề mặt bằng các tam giác nối với nhau qua cạnh chung. Thứ tự ba đỉnh của một tam giác xác định pháp tuyến của nó, tức phân biệt mặt trước với mặt sau. SIP dùng lưới tam giác, và phần tử cần phủ là tam giác.
     \item \textit{Đám mây điểm} là tập điểm rời rạc lấy mẫu trên bề mặt, chẳng hạn từ máy quét LiDAR. Các điểm không có quan hệ kề với nhau, nên pháp tuyến phải được ước lượng từ các điểm lân cận. FC-Planner dựng skeleton và chấm độ phủ trên đám mây điểm, và phần tử cần phủ là điểm.
     \item \textit{Voxel bề mặt} chia không gian thành các ô lập phương cùng cạnh và giữ lại các ô có bề mặt đi qua, mỗi ô kèm một pháp tuyến. Phương pháp đề xuất dùng voxel bề mặt, và phần tử cần phủ là ô.
   \end{itemize}
   Ngoài ra, tập phần tử có thể chứa phần bề mặt mà không camera nào nhìn thấy, như mặt đáy tiếp giáp mặt đất hay mặt nằm bên trong công trình. Phần này hạ độ phủ tối đa đạt được mà không phản ánh chất lượng của kế hoạch.
-  \item \textbf{Độ phủ không được đo bằng cùng một cách.} Mã nguồn FC-Planner chiếu từng điểm của đám mây lên ảnh của viewpoint và tính điểm là đã chụp khi nó nằm trong trường nhìn, trong tầm chụp và gần camera nhất trong pixel của nó. Cách tính này, từ đây gọi là FC-method, không xét góc tới, và chỉ phát hiện che khuất khi điểm che và điểm bị che rơi vào cùng một pixel, điều hiếm xảy ra khi đám mây thưa so với kích thước pixel. Phương pháp đề xuất xét thêm góc tới và kiểm tra che khuất bằng dò tia. Cùng một kế hoạch vì vậy có hai giá trị độ phủ khác nhau, và báo cáo ghi cả hai khi so sánh với FC-Planner.
-  \item \textbf{Số viewpoint không mang cùng ý nghĩa.} Với SIP, số viewpoint bằng số tam giác của lưới, tức là một tham số đầu vào. Với FC-Planner, đó là kết quả của một heuristic thu gọn. Với hướng hai pha, đó là nghiệm của set cover và có cận so với tối ưu. Hai giá trị $|S|$ chỉ so sánh được khi cùng quy tắc tầm nhìn và cùng tập phần tử cần phủ.
-  \item \textbf{Thời gian tính không được đo trên cùng một máy.} Thời gian công bố chỉ so sánh được với thời gian đo trong báo cáo ở mức bậc độ lớn.
+  \item \emph{Độ phủ không được đo bằng cùng một cách}: mã nguồn FC-Planner chiếu từng điểm của đám mây lên ảnh của viewpoint và tính điểm là đã chụp khi nó nằm trong trường nhìn, trong tầm chụp và gần camera nhất trong pixel của nó. Cách tính này, từ đây gọi là FC-method, không xét góc tới, và chỉ phát hiện che khuất khi điểm che và điểm bị che rơi vào cùng một pixel, điều hiếm xảy ra khi đám mây thưa so với kích thước pixel. Phương pháp đề xuất xét thêm góc tới và kiểm tra che khuất bằng dò tia. Do đó, cùng một kế hoạch có hai giá trị độ phủ khác nhau, và cả hai đều được ghi lại khi so sánh với FC-Planner.
+  \item \emph{Số viewpoint không mang cùng ý nghĩa}: với SIP, số viewpoint bằng số tam giác của lưới, tức là một tham số đầu vào. Với FC-Planner, đó là kết quả của một heuristic thu gọn. Với hướng hai pha, đó là nghiệm của set cover và có cận so với tối ưu. Hai giá trị $|S|$ chỉ so sánh được khi cùng quy tắc tầm nhìn và cùng tập phần tử cần phủ.
+  \item \emph{Thời gian tính không được đo trên cùng một máy}: thời gian công bố chỉ so sánh được với thời gian đo trong đồ án ở mức bậc độ lớn.
 \end{itemize}
 
 \begin{figure}[H]
@@ -237,21 +216,21 @@ Tối ưu gộp~\cite{gendreau1997covering,arkin1994approximation} & Đồng th�
 \section{Scope and Contributions}
 \label{sec:scope}
 
-Trong năm hướng ở Mục~\ref{sec:taxonomy}, báo cáo chọn hướng hai pha để phát triển, vì hai lý do:
+Trong năm hướng ở Mục~\ref{sec:taxonomy}, nhóm chọn phát triển hướng hai pha vì hai lý do:
 \begin{itemize}
-  \item \textbf{Yêu cầu của đề bài.} Yêu cầu tối thiểu của Chủ đề~7 là một pipeline hai pha: mô hình lưới tam giác hoặc voxel, camera có trường nhìn, viewpoint lấy mẫu ngẫu nhiên, chọn viewpoint bằng greedy và bằng ILP, lập tour bằng nearest neighbour kết hợp 2-opt và bằng LKH, rồi đo độ phủ, số viewpoint, độ dài tour và thời gian tính.
-  \item \textbf{Bảo đảm lý thuyết.} Mỗi pha có bảo đảm xấp xỉ riêng và có cận dưới để đo optimality gap (Bảng~\ref{tab:approaches}). SIP, HCPP và FC-Planner không có cận cho số viewpoint, còn tối ưu gộp chỉ giải chính xác được trên instance nhỏ.
+  \item \emph{Yêu cầu của đề bài}: yêu cầu tối thiểu của Chủ đề~7 là một pipeline hai pha, gồm mô hình lưới tam giác hoặc voxel, camera có trường nhìn, viewpoint lấy mẫu ngẫu nhiên, chọn viewpoint bằng greedy và bằng ILP, lập tour bằng nearest neighbour kết hợp 2-opt và bằng LKH, rồi đo độ phủ, số viewpoint, độ dài tour và thời gian tính.
+  \item \emph{Bảo đảm lý thuyết}: mỗi pha có bảo đảm xấp xỉ riêng và có cận dưới để đo optimality gap (Bảng~\ref{tab:approaches}), trong khi SIP, HCPP và FC-Planner không có cận cho số viewpoint, còn tối ưu gộp chỉ giải chính xác được trên instance nhỏ.
 \end{itemize}
 
-Phạm vi của báo cáo là phủ mặt ngoài của công trình, không gồm phần bên trong. FC-Planner cũng theo phạm vi này: phương pháp đánh dấu các voxel nằm trong công trình, và không cho viewpoint hay đường bay đi vào đó.
+Phạm vi của đồ án là phủ mặt ngoài của công trình, không gồm phần bên trong. FC-Planner cũng theo phạm vi này: phương pháp đánh dấu các voxel nằm trong công trình, và không cho viewpoint hay đường bay đi vào đó.
 
-Các đóng góp gồm:
+Các đóng góp của đồ án gồm:
 \begin{itemize}
-  \item \textbf{Chuẩn hóa mô hình.} Mặt ngoài của ba mô hình benchmark của FC-Planner được đưa về cùng một biểu diễn voxel cạnh \num{0.1}~m có pháp tuyến hướng ra ngoài, và mỗi bước chuẩn hóa có một phép kiểm tra độc lập.
-  \item \textbf{Phương pháp đề xuất.} Ngoài các bộ giải mà đề bài yêu cầu, pipeline có kiểm tra tầm nhìn bằng 3D-DDA, hai cách tăng tốc greedy là lazy greedy và bucket queue, cận dưới LP cho set cover, và các mốc chính xác (DFJ, Held--Karp) cùng cận dưới MST cho TSP để đo optimality gap.
-  \item \textbf{Phân tích lý thuyết.} Độ khó, tính đúng, tính đầy đủ theo xác suất của bước lấy mẫu, cận xấp xỉ và độ phức tạp gắn với cấu trúc dữ liệu, cùng phân tích sai số của cách tách hai pha so với bài toán gộp.
-  \item \textbf{Thực nghiệm.} Seed cố định, ít nhất 30 lần chạy cho mỗi instance chính, median và khoảng tứ phân vị, optimality gap trên instance nhỏ, số lần đổi hướng và độ chồng lặp của mỗi kế hoạch, cùng phép so sánh với kết quả công bố của SIP, HCPP và FC-Planner.
-  \item \textbf{Phần mở rộng.} Tập viewpoint và thứ tự bay được tìm cùng lúc bằng simulated annealing để giảm một hàm chi phí chung, theo một mô hình thời gian bay có góc đổi hướng và thời gian quay camera. UAV bay qua các viewpoint này theo một quỹ đạo trơn, và sai số của tìm kiếm được đo bằng lời giải chính xác trên instance nhỏ.
+  \item \emph{Chuẩn hóa mô hình}: mặt ngoài của ba mô hình benchmark của FC-Planner được đưa về cùng một biểu diễn voxel cạnh \num{0.1}~m có pháp tuyến hướng ra ngoài, và mỗi bước chuẩn hóa có một phép kiểm tra độc lập.
+  \item \emph{Phương pháp đề xuất}: ngoài các bộ giải mà đề bài yêu cầu, pipeline có thêm một phép kiểm tra tầm nhìn bằng 3D-DDA, hai cách tăng tốc greedy là lazy greedy và bucket queue, cận dưới LP cho set cover, cùng các mốc chính xác (DFJ, Held--Karp) và cận dưới MST cho TSP để đo optimality gap.
+  \item \emph{Phân tích lý thuyết}: độ khó, tính đúng, tính đầy đủ theo xác suất của bước lấy mẫu, cận xấp xỉ và độ phức tạp gắn với cấu trúc dữ liệu, cùng sai số của cách tách hai pha so với bài toán gộp.
+  \item \emph{Thực nghiệm}: seed cố định, ít nhất 30 lần chạy cho mỗi instance chính, median và khoảng tứ phân vị, optimality gap trên instance nhỏ, số lần đổi hướng và độ chồng lặp của mỗi kế hoạch, cùng phép so sánh với kết quả công bố của SIP, HCPP và FC-Planner.
+  \item \emph{Phần mở rộng}: tập viewpoint và thứ tự bay được tìm cùng lúc bằng simulated annealing để giảm một hàm chi phí chung, theo một mô hình thời gian bay có góc đổi hướng và thời gian quay camera. UAV bay qua các viewpoint này theo một quỹ đạo trơn, và sai số của tìm kiếm được đo bằng lời giải chính xác trên instance nhỏ.
 \end{itemize}
 
-Các thực nghiệm chính dùng ba cảnh benchmark của FC-Planner, vì đây là các cảnh mà cả SIP, HCPP và FC-Planner đều có kết quả công bố. Báo cáo dùng các kết quả đó và không chạy lại ba phương pháp này.
+Các thực nghiệm chính dùng ba cảnh benchmark của FC-Planner, vì đây là các cảnh mà cả SIP, HCPP và FC-Planner đều có kết quả công bố. Đồ án sử dụng các kết quả đó và không chạy lại ba phương pháp này.

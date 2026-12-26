@@ -4,7 +4,13 @@
 % to the PDF of this report, and the sources of third-party code.
 % =============================================================================
 
-Phụ lục này liệt kê các lệnh tái lập mọi kết quả của báo cáo, theo đúng thứ tự chạy, từ một máy Ubuntu~24.04 sạch tới tệp PDF của báo cáo. Cùng các lệnh này có trong tệp \texttt{README.md} của package \texttt{coverage\_path\_planning}. Trừ khi ghi khác, mọi lệnh chạy từ thư mục gốc của workspace, tức thư mục chứa \texttt{src/}.
+Phụ lục này liệt kê các lệnh tái lập mọi kết quả của báo cáo, theo đúng thứ tự chạy, từ một máy Ubuntu~24.04 sạch tới tệp PDF của báo cáo. Tài liệu của đồ án được lưu tại:
+\begin{itemize}
+  \item \emph{GitHub}: \url{https://github.com/ThienNguyen15/Coverage_Path_planning}, gồm toàn bộ mã nguồn, script benchmark và mã LaTeX của báo cáo.
+  \item \emph{Video thuyết trình}: \url{https://drive.google.com/file/d/161ZgLLUHCQ4q9mHbyJ0eq_rzP3AZ0tGZ/view?usp=sharing}.
+\end{itemize}
+
+Cùng các lệnh này có trong tệp \texttt{README.md} của package \texttt{coverage\_path\_planning}. Trừ khi ghi khác, mọi lệnh chạy từ thư mục gốc của workspace, tức thư mục chứa \texttt{src/}.
 
 \section{Requirements}
 \label{sec:repro-requirements}
@@ -48,7 +54,7 @@ Python & 3.12.3, numpy 2.4.6, scipy 1.17.1, matplotlib 3.10.9, open3d 0.19.0 \\ 
 \section{Sources, Build and Unit Tests}
 \label{sec:repro-build}
 
-Mã nguồn của FC-Planner được clone vào \texttt{src/\_fc-planner\_}. Thư mục này cung cấp ba thứ:
+Mã nguồn của FC-Planner được clone vào \texttt{src/\_fc-planner\_}. Thư mục này cung cấp:
 \begin{itemize}
   \item Mã nguồn LKH.
   \item Các lưới tam giác của ba mô hình benchmark, đầu vào của bước chuẩn hóa.
@@ -223,9 +229,9 @@ Mỗi tag ghi hai tệp \nolinkurl{<tag>_prepare.csv} và \nolinkurl{<tag>_runs.
 
 Ba nhóm \texttt{enhance\_gap}, \mbox{\texttt{enhance\_photo\_speed}} và \mbox{\texttt{enhance\_search\_moves}} không có bảng riêng. Các con số của chúng chỉ được trích trong phần chữ của Chương~\ref{chap:extensions}, và \texttt{bench\_stats.py} in các con số này ra màn hình. Trong tệp \nolinkurl{enhance_runs.csv}, báo cáo dùng ba loại dòng:
 \begin{itemize}
-  \item \textit{stop}. Kế hoạch Basic.
-  \item \textit{joint\_stop}. Kế hoạch Joint, without MINCO. Thời gian bay và độ dài là hai cột \textit{stop\_time} và \textit{stop\_length}; các cột của quỹ đạo và \textit{trajectory\_ms} không được dùng.
-  \item \textit{joint}. Kế hoạch Joint, with MINCO (Enhance).
+  \item \textit{stop}: kế hoạch Basic.
+  \item \textit{joint\_stop}: kế hoạch Joint, without MINCO. Thời gian bay và độ dài là hai cột \textit{stop\_time} và \textit{stop\_length}; các cột của quỹ đạo và \textit{trajectory\_ms} không được dùng.
+  \item \textit{joint}: kế hoạch Joint, with MINCO (Enhance).
 \end{itemize}
 
 \begin{table}[H]
@@ -333,10 +339,10 @@ ros2 launch coverage_path_planning coverage_viz.launch.py \
 
 So với khi xem kế hoạch cơ sở, phần hiển thị khác ở các điểm sau:
 \begin{itemize}
-  \item \emph{Đường bay.} Đường được vẽ ở bước 2 và được bay ở bước 3 là quỹ đạo trơn của Mục~\ref{sec:trajectory}, không phải đường gấp khúc.
-  \item \emph{Vận tốc.} UAV chụp trong lúc bay và chỉ dừng ở hai đầu của chuyến bay, nên đồ thị vận tốc không về 0 ở mỗi viewpoint. Theo thời gian thực, chuyến bay kéo dài khoảng 23 phút trên Pipe, 4 phút trên Christ và 17 phút trên MBS.
-  \item \emph{Số liệu.} Khi xuất phát từ \textit{greedy} và \textit{lkh}, các con số trên màn hình khớp với dòng \textit{joint} của seed đó trong tệp \nolinkurl{enhance_runs.csv}.
-  \item \emph{Thời gian chờ.} Đường bay chỉ hiện ra khi bước tìm kiếm và bước tối ưu quỹ đạo đã chạy xong. Thời gian chờ này gần bằng Comp. Time của \textit{Joint, with MINCO (Enhance)} trong Bảng~\ref{tab:enhance-comparison}; mô hình đã hiện trên màn hình trong lúc đó.
+  \item \emph{Đường bay}: đường được vẽ ở bước 2 và được bay ở bước 3 là quỹ đạo trơn của Mục~\ref{sec:trajectory}, không phải đường gấp khúc.
+  \item \emph{Vận tốc}: UAV chụp trong lúc bay và chỉ dừng ở hai đầu của chuyến bay, nên đồ thị vận tốc không về 0 ở mỗi viewpoint. Theo thời gian thực, chuyến bay kéo dài khoảng 23 phút trên Pipe, 4 phút trên Christ và 17 phút trên MBS.
+  \item \emph{Số liệu}: khi xuất phát từ \textit{greedy} và \textit{lkh}, các con số trên màn hình khớp với dòng \textit{joint} của seed đó trong tệp \nolinkurl{enhance_runs.csv}.
+  \item \emph{Thời gian chờ}: đường bay chỉ hiện ra khi bước tìm kiếm và bước tối ưu quỹ đạo đã chạy xong; thời gian chờ này gần bằng Comp. Time của \textit{Joint, with MINCO (Enhance)} trong Bảng~\ref{tab:enhance-comparison}, và mô hình đã hiện trên màn hình trong lúc đó.
 \end{itemize}
 
 Muốn so sánh hai kế hoạch của cùng một seed, chạy lần lượt hai lệnh trên, đóng cửa sổ RViz của lệnh trước rồi mới mở lệnh sau. Các ảnh RViz ở Chương~\ref{chap:extensions} và Chương~\ref{chap:conclusion} được chụp theo cách này với seed 1 và \texttt{rate:=10.0}; script \texttt{crop\_rviz.py} trong \nolinkurl{src/report/illustrations/} cắt phần khung nhìn 3D từ ảnh chụp màn hình.
@@ -344,10 +350,10 @@ Muốn so sánh hai kế hoạch của cùng một seed, chạy lần lượt ha
 \section{Third-party Code and Data}
 \label{sec:repro-sources}
 
-Theo Mục 5.3 của đề bài, Bảng~\ref{tab:third-party} ghi nguồn của mọi mã nguồn và dữ liệu của bên thứ ba, cùng cách sử dụng. Các phần sau được tự cài đặt trong package, không lấy từ thư viện hay từ mã của các bài báo:
+Theo Mục 5.3 của đề bài, Bảng~\ref{tab:third-party} ghi nguồn của mọi mã nguồn và dữ liệu của bên thứ ba, cùng cách sử dụng. Các phần được tự cài đặt trong package, không lấy từ thư viện hay từ mã của các bài báo:
 \begin{itemize}
-  \item \emph{Phương pháp cơ sở.} Lấy mẫu viewpoint, tính tầm nhìn, naive greedy, lazy greedy, bucket queue, pruning, nearest neighbour, 2-opt, MST, double-tree, Held--Karp, mô hình DFJ, lưới thô và các thành phần liên thông của nó, A*, mô hình thời gian bay và bộ giải gộp chính xác.
-  \item \emph{Hai kế hoạch gộp.} Mô hình thời gian bay có góc đổi hướng và góc quay camera, tìm kiếm gộp cùng các bộ đếm viewpoint thừa, lời giải chính xác theo thời gian bay, trường khoảng cách, các hàm phạt của quỹ đạo cùng đạo hàm của chúng, bước giãn thời gian và phép kiểm tra các giới hạn bay.
+  \item \emph{Phương pháp cơ sở}: lấy mẫu viewpoint, tính tầm nhìn, naive greedy, lazy greedy, bucket queue, pruning, nearest neighbour, 2-opt, MST, double-tree, Held--Karp, mô hình DFJ, lưới thô và các thành phần liên thông của nó, A*, mô hình thời gian bay và bộ giải gộp chính xác.
+  \item \emph{Hai kế hoạch gộp}: mô hình thời gian bay có góc đổi hướng và góc quay camera, tìm kiếm gộp cùng các bộ đếm viewpoint thừa, lời giải chính xác theo thời gian bay, trường khoảng cách, các hàm phạt của quỹ đạo cùng đạo hàm của chúng, bước giãn thời gian và phép kiểm tra các giới hạn bay.
 \end{itemize}
 
 \begin{table}[H]

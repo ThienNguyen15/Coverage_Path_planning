@@ -5,14 +5,14 @@
 \section{Conclusion}
 \label{sec:conclusion-main}
 
-Báo cáo xét bài toán lập kế hoạch phủ mặt ngoài của công trình 3D bằng UAV với mô hình biết trước, theo hướng hai pha: chọn tập viewpoint bằng set cover, rồi nối các viewpoint thành tour bằng TSP. Cả hai bài toán con đều NP-hard, và bài toán gộp với chi phí $L + \lambda |S|$ kế thừa độ khó của cả hai: NP-hard với mọi $\lambda$ cố định và không xấp xỉ được trong hệ số $(1-\varepsilon)\ln |\Pstar|$ trừ khi $\mathrm{P} = \mathrm{NP}$ (Chương~\ref{chap:problem}).
+Đồ án xét bài toán lập kế hoạch phủ mặt ngoài của công trình 3D bằng UAV với mô hình biết trước, theo hướng hai pha: chọn tập viewpoint bằng set cover, rồi nối các viewpoint thành tour bằng TSP. Cả hai bài toán con đều NP-hard, và bài toán gộp với chi phí $L + \lambda |S|$ kế thừa độ khó của cả hai: NP-hard với mọi $\lambda$ cố định và không xấp xỉ được trong hệ số $(1-\varepsilon)\ln |\Pstar|$ trừ khi $\mathrm{P} = \mathrm{NP}$ (Chương~\ref{chap:problem}).
 
 Phương pháp đề xuất có bảo đảm riêng cho từng bước:
 \begin{itemize}
-  \item \emph{Lấy mẫu.} Bước lấy mẫu đầy đủ theo xác suất: một mảnh phủ được với xác suất $\mu_i$ mỗi lần thử bị bỏ sót với xác suất không quá $(1 - \mu_i)^T$.
-  \item \emph{Pha 1.} Greedy đạt cận $H(\Delta)\,\OPT_{\mathrm{LP}} \le (\ln |\Pstar| + 1)\,\OPT$, chặt về bậc. Naive greedy, lazy greedy và bucket queue cho cùng bảo đảm, với chi phí giảm từ $O(|S| \cdot \nnz)$ xuống $O(\nnz + N + \Delta)$. ILP cho nghiệm tối ưu khi giải xong trong giới hạn thời gian, LP cho cận dưới khi chưa có nghiệm tối ưu.
-  \item \emph{Pha 2.} Trên TSP metric, double-tree đạt hệ số 2 và Christofides đạt hệ số $\frac32$. Nearest neighbour đạt cận $\frac12(\lceil \log_2 k \rceil + 1)$, 2-opt đạt cận $\sqrt{k/2}$, và mỗi lượt của 2-opt duyệt $k(k-3)/2$ cặp cạnh, tức $O(k^2)$. DFJ và Held--Karp cho tour tối ưu trên instance nhỏ, còn LKH là mốc thực nghiệm.
-  \item \emph{Tính đúng.} Greedy, pruning, phép thử che khuất, đường bay sửa cạnh bị chắn, 2-opt, Held--Karp và DFJ được chứng minh đúng ở Mục~\ref{sec:correctness}.
+  \item \emph{Lấy mẫu}: bước lấy mẫu đầy đủ theo xác suất; một mảnh phủ được với xác suất $\mu_i$ mỗi lần thử bị bỏ sót với xác suất không quá $(1 - \mu_i)^T$.
+  \item \emph{Pha 1}: greedy đạt cận $H(\Delta)\,\OPT_{\mathrm{LP}} \le (\ln |\Pstar| + 1)\,\OPT$, chặt về bậc; naive greedy, lazy greedy và bucket queue cho cùng bảo đảm, với chi phí giảm từ $O(|S| \cdot \nnz)$ xuống $O(\nnz + N + \Delta)$, còn ILP cho nghiệm tối ưu khi giải xong trong giới hạn thời gian và LP cho cận dưới khi chưa có nghiệm tối ưu.
+  \item \emph{Pha 2}: trên TSP metric, double-tree đạt hệ số 2 và Christofides đạt hệ số $\frac32$; nearest neighbour đạt cận $\frac12(\lceil \log_2 k \rceil + 1)$, 2-opt đạt cận $\sqrt{k/2}$, và mỗi lượt của 2-opt duyệt $k(k-3)/2$ cặp cạnh, tức $O(k^2)$. DFJ và Held--Karp cho tour tối ưu trên instance nhỏ, còn LKH là mốc thực nghiệm.
+  \item \emph{Tính đúng}: greedy, pruning, phép thử che khuất, đường bay sửa cạnh bị chắn, 2-opt, Held--Karp và DFJ được chứng minh đúng ở Mục~\ref{sec:correctness}.
 \end{itemize}
 
 Kết quả phân tích quan trọng nhất là sai số của chính cách tách hai pha, đo so với bài toán gộp, tức bản rời rạc của TSP with neighborhoods:
@@ -22,22 +22,18 @@ Kết quả phân tích quan trọng nhất là sai số của chính cách tác
   \item Cận tính được sau khi chạy (Mệnh đề~\ref{prop:posterior}) cho biết cách tách có chấp nhận được trên từng instance cụ thể hay không.
 \end{itemize}
 
-Số liệu của Chương~\ref{chap:experiments} cho các kết luận sau:
-\begin{itemize}
-  \item \emph{So với các phương pháp công bố.} Trên Christ, kế hoạch dùng ít viewpoint hơn FC-Planner (88 so với 111) và có đường bay ngắn hơn 17\,\%, với độ phủ FC-method thấp hơn \num{1.1} điểm phần trăm. Trên Pipe và MBS, kế hoạch phủ nhiều hơn FC-Planner \num{2.3} và \num{5.7} điểm phần trăm, nhưng cần số viewpoint gấp hơn hai lần. Một lý do là mỗi mảnh phải được nhìn với góc tới không quá $60^\circ$, điều mà FC-Planner không đòi hỏi. Trên cả ba mô hình, kế hoạch phủ nhiều hơn SIP và HCPP, và dùng ít viewpoint hơn SIP nhiều lần.
-  \item \emph{Pha 1.} Ở cỡ nhỏ, nơi ILP tìm được số viewpoint ít nhất, greedy chỉ chọn thừa 3--17\,\%. Ở cỡ vừa, ILP không giải xong trong 60~s, và cận LP cho biết greedy chọn thừa không quá 20--44\,\%. Định lý~\ref{thm:greedy} cho phép thừa tới 379--442\,\%.
-  \item \emph{Pha 2.} Tour của NN + 2-opt dài hơn tour ngắn nhất khoảng 5--6\,\% ở cỡ nhỏ, và dài hơn tour của LKH cũng chừng đó ở cỡ vừa. LKH đạt đúng tour ngắn nhất ở 166 trong 173 tour mà DFJ giải được. Double-tree có cận chặt hơn NN + 2-opt, nhưng trên thực tế cho tour dài hơn tour ngắn nhất 31--35\,\%.
-  \item \emph{Thời gian.} Một kế hoạch greedy với LKH chỉ mất \num{0.2}--\num{2.2}~s để tính. Phần lớn thời gian nằm ở các bước hình học, gồm gom mảnh, dựng lưới, lấy mẫu và tính tầm nhìn; riêng greedy chỉ mất vài mili giây.
-  \item \emph{Độ phức tạp.} Khi bài toán lớn lên, thời gian đo được tăng đúng bậc đã phân tích: mọi độ dốc lệch giá trị kỳ vọng không quá \num{0.14}.
-  \item \emph{Sai số của cách tách hai pha.} Khi chi phí chỉ là độ dài tour ($\lambda = 0$, tức TSP with neighborhoods rời rạc), nghiệm hai pha đắt hơn nghiệm gộp tối ưu 4--7\,\% theo median và tới 51\,\% ở vùng con xấu nhất. Sai số giảm dần khi $\lambda$ tăng, và chỉ còn chưa tới 1\,\% theo median ở $\lambda = 100$~m.
-\end{itemize}
+Số liệu của Chương~\ref{chap:experiments} cho thêm các kết luận thực nghiệm. So với các phương pháp công bố, trên Christ, kế hoạch dùng ít viewpoint hơn FC-Planner (88 so với 111) và có đường bay ngắn hơn 17\,\%, với độ phủ FC-method thấp hơn \num{1.1} điểm phần trăm. Trên Pipe và MBS, kế hoạch phủ nhiều hơn FC-Planner \num{2.3} và \num{5.7} điểm phần trăm, nhưng cần số viewpoint gấp hơn hai lần; một lý do là mỗi mảnh phải được nhìn với góc tới không quá $60^\circ$, điều mà FC-Planner không đòi hỏi. Trên cả ba mô hình, kế hoạch phủ nhiều hơn SIP và HCPP, và dùng ít viewpoint hơn SIP nhiều lần.
+
+Ở pha 1, trên cỡ nhỏ, nơi ILP tìm được số viewpoint ít nhất, greedy chỉ chọn thừa 3--17\,\%. Ở cỡ vừa, ILP không giải xong trong 60~s, và cận LP cho biết greedy chọn thừa không quá 20--44\,\%, trong khi Định lý~\ref{thm:greedy} cho phép thừa tới 379--442\,\%. Ở pha 2, tour của NN + 2-opt dài hơn tour ngắn nhất khoảng 5--6\,\% ở cỡ nhỏ, và dài hơn tour của LKH cũng chừng đó ở cỡ vừa. LKH đạt đúng tour ngắn nhất ở 166 trong 173 tour mà DFJ giải được. Double-tree có cận chặt hơn NN + 2-opt, nhưng trên thực tế cho tour dài hơn tour ngắn nhất 31--35\,\%.
+
+Về thời gian, một kế hoạch greedy với LKH chỉ mất \num{0.2}--\num{2.2}~s để tính. Phần lớn thời gian nằm ở các bước hình học, gồm gom mảnh, dựng lưới, lấy mẫu và tính tầm nhìn, còn riêng greedy chỉ mất vài mili giây. Khi bài toán lớn lên, thời gian đo được tăng đúng bậc đã phân tích: mọi độ dốc lệch giá trị kỳ vọng không quá \num{0.14}. Đối với sai số của cách tách hai pha, khi chi phí chỉ là độ dài tour ($\lambda = 0$, tức TSP with neighborhoods rời rạc), nghiệm hai pha có chi phí cao hơn nghiệm gộp tối ưu 4--7\,\% theo median và tới 51\,\% ở vùng con xấu nhất. Sai số giảm dần khi $\lambda$ tăng, và chỉ còn chưa tới 1\,\% theo median ở $\lambda = 100$~m.
 
 Phần mở rộng ở Chương~\ref{chap:extensions} chọn viewpoint cùng lúc với tour và thay các lần dừng bằng một quỹ đạo trơn. Hình~\ref{fig:guarantees} đặt các bảo đảm của nó cạnh bảo đảm của phương pháp đề xuất:
 \begin{itemize}
-  \item \emph{Mô hình thời gian bay.} Mô hình tính cả góc đổi hướng, vận tốc khi chụp và thời gian quay camera, và chứa bài toán gộp với chi phí $L + \lambda |S|$ như một trường hợp riêng (Mệnh đề~\ref{prop:contains-joint}). Bài toán vẫn NP-hard với mọi giới hạn bay cố định (Định lý~\ref{thm:flight-hard}).
-  \item \emph{Tìm kiếm gộp.} Mọi kế hoạch mà simulated annealing đi qua đều phủ $\Pstar$, và kế hoạch trả về có hàm mục tiêu không lớn hơn kế hoạch xuất phát (Mệnh đề~\ref{prop:joint-search}).
-  \item \emph{Lời giải chính xác.} Quy hoạch động nhớ hai đỉnh cuối cho nghiệm tối ưu trên instance nhỏ, kể cả khi một viewpoint thừa làm kế hoạch nhanh hơn (Mệnh đề~\ref{prop:joint-dp}).
-  \item \emph{Quỹ đạo.} Đường cong ít giật nhất qua các viewpoint tồn tại duy nhất và tính được trong thời gian tuyến tính (Định lý~\ref{thm:jerk-spline}). Quỹ đạo cuối luôn giữ giới hạn vận tốc, gia tốc và tốc độ quay camera (Mệnh đề~\ref{prop:stretch}).
+  \item \emph{Mô hình thời gian bay}: tính cả góc đổi hướng, vận tốc khi chụp và thời gian quay camera, và chứa bài toán gộp với chi phí $L + \lambda |S|$ như một trường hợp riêng (Mệnh đề~\ref{prop:contains-joint}). Bài toán vẫn NP-hard với mọi giới hạn bay cố định (Định lý~\ref{thm:flight-hard}).
+  \item \emph{Tìm kiếm gộp}: mọi kế hoạch mà simulated annealing đi qua đều phủ $\Pstar$, và kế hoạch trả về có hàm mục tiêu không lớn hơn kế hoạch xuất phát (Mệnh đề~\ref{prop:joint-search}).
+  \item \emph{Lời giải chính xác}: quy hoạch động nhớ hai đỉnh cuối cho nghiệm tối ưu chính xác trên instance nhỏ, kể cả khi một viewpoint thừa làm kế hoạch nhanh hơn (Mệnh đề~\ref{prop:joint-dp}).
+  \item \emph{Quỹ đạo}: đường cong ít giật nhất qua các viewpoint tồn tại duy nhất và tính được trong thời gian tuyến tính (Định lý~\ref{thm:jerk-spline}), và quỹ đạo cuối luôn giữ giới hạn vận tốc, gia tốc và tốc độ quay camera (Mệnh đề~\ref{prop:stretch}).
 \end{itemize}
 
 \begin{figure}[H]
@@ -47,15 +43,9 @@ Phần mở rộng ở Chương~\ref{chap:extensions} chọn viewpoint cùng lú
 \label{fig:guarantees}
 \end{figure}
 
-Số liệu của Chương~\ref{chap:extensions} cho các kết luận sau về phần mở rộng:
-\begin{itemize}
-  \item \emph{Joint, without MINCO.} Tối ưu một chi phí chung cho cả tập viewpoint lẫn tour làm chuyến bay ngắn hơn Basic 10--15\,\%. Cả số viewpoint lẫn độ dài đường bay đều giảm.
-  \item \emph{Joint, with MINCO (Enhance).} Chuyến bay ngắn hơn Basic 38--46\,\%, và độ phủ tăng \num{1.0}--\num{1.6} điểm phần trăm. Số viewpoint tăng 8--16\,\%, vì khi UAV không phải dừng, một viewpoint nằm gần đường bay gần như không tốn thời gian.
-  \item \emph{Thời gian bay so với kết quả công bố.} Chuyến bay của \textit{Joint, with MINCO (Enhance)} nhanh gấp \num{2.7}--\num{5.2} lần SIP và ngắn hơn HCPP 18--67\,\%. So với FC-Planner, nó ngắn hơn 45\,\% trên Christ và 13\,\% trên MBS, nhưng dài hơn 32\,\% trên Pipe, nơi đường bay dài gấp \num{1.6} lần.
-  \item \emph{Thời gian tính so với kết quả công bố.} \textit{Joint, with MINCO (Enhance)} cần \num{4.4}--\num{15.5}~s để tính: ít hơn SIP hơn mười lần, gần bằng HCPP, và lâu hơn FC-Planner 4--14~s. Kế hoạch chỉ phải tính một lần trước khi bay, và mỗi chuyến bay ngắn hơn Basic 3--14 phút.
-  \item \emph{Khoảng cách tới nghiệm tối ưu.} Trên 300 vùng con có 16 viewpoint lấy mẫu, tìm kiếm gộp luôn đạt đúng nghiệm tối ưu, còn nghiệm hai pha bay lâu hơn 8--13\,\% theo median.
-  \item \emph{Vận tốc khi chụp.} Lợi thế của phần mở rộng phụ thuộc vào vận tốc cho phép khi chụp: khi chụp ở 1~m/s, chuyến bay còn ngắn hơn Basic 20--24\,\%, còn ở \num{0.5}~m/s thì không ngắn hơn nữa.
-\end{itemize}
+Về phần mở rộng, số liệu của Chương~\ref{chap:extensions} cho các kết quả sau. Khi chỉ tối ưu một chi phí chung cho cả tập viewpoint lẫn tour, \textit{Joint, without MINCO} làm chuyến bay ngắn hơn Basic 10--15\,\%, với cả số viewpoint lẫn độ dài đường bay đều giảm. Khi thêm quỹ đạo trơn, chuyến bay của \textit{Joint, with MINCO (Enhance)} ngắn hơn Basic 38--46\,\% và độ phủ tăng \num{1.0}--\num{1.6} điểm phần trăm, trong khi số viewpoint tăng 8--16\,\%, vì khi UAV không phải dừng, một viewpoint nằm gần đường bay gần như không tốn thời gian.
+
+So với kết quả công bố, chuyến bay của \textit{Joint, with MINCO (Enhance)} nhanh gấp \num{2.7}--\num{5.2} lần SIP và ngắn hơn HCPP 18--67\,\%. So với FC-Planner, nó ngắn hơn 45\,\% trên Christ và 13\,\% trên MBS, nhưng dài hơn 32\,\% trên Pipe, nơi đường bay dài gấp \num{1.6} lần. Kế hoạch cần \num{4.4}--\num{15.5}~s để tính: ít hơn SIP hơn mười lần, gần bằng HCPP, và lâu hơn FC-Planner 4--14~s. Tuy vậy, kế hoạch chỉ phải tính một lần trước khi bay, và mỗi chuyến bay ngắn hơn Basic 3--14 phút. Trên 300 vùng con có 16 viewpoint lấy mẫu, tìm kiếm gộp luôn đạt đúng nghiệm tối ưu, còn nghiệm hai pha bay lâu hơn 8--13\,\% theo median. Lợi thế của phần mở rộng phụ thuộc vào vận tốc cho phép khi chụp: khi chụp ở 1~m/s, chuyến bay còn ngắn hơn Basic 20--24\,\%, còn ở \num{0.5}~m/s thì không ngắn hơn nữa.
 
 \section{Limitations}
 \label{sec:limitations}
@@ -63,20 +53,22 @@ Số liệu của Chương~\ref{chap:extensions} cho các kết luận sau về 
 \subsection{Model and assumptions}
 
 \begin{itemize}
-  \item Một mảnh được xem là nhìn thấy khi điểm đại diện của nó được nhìn thấy (G1). Sai số của giả định này được đo bằng cách chấm lại độ phủ trên từng ô, nhưng không được loại bỏ; ablation A4 đo sai số này theo cỡ mảnh (Mục~\ref{sec:ablation-results}).
-  \item Pha 2 giải TSP trên khoảng cách Euclid rồi mới sửa các cạnh xuyên qua công trình, nên tour có thể không tối ưu với độ dài bay thực. Ở cỡ vừa, mỗi tour có nhiều nhất 3 cạnh bị chắn và việc sửa làm đường bay dài thêm nhiều nhất \num{1.1}\,\%; công trình có nhiều vật cản xen giữa các viewpoint có thể chịu sai số lớn hơn.
-  \item Thời gian bay của phương pháp đề xuất được tính theo mô hình dừng ở mỗi viewpoint, không theo quỹ đạo trơn như FC-Planner, và không tính thời gian xoay thân, vốn chỉ có thể kéo dài các chặng ngắn hơn \num{2.25}~m (Mục~\ref{sec:metrics}). Chỉ phần mở rộng xét các yếu tố này.
+  \item Một mảnh được xem là nhìn thấy khi điểm đại diện của nó được nhìn thấy (G1); sai số của giả định này được đo bằng cách chấm lại độ phủ trên từng ô, nhưng không được loại bỏ, và ablation A4 đo sai số này theo cỡ mảnh (Mục~\ref{sec:ablation-results}).
+  \item Pha 2 giải TSP trên khoảng cách Euclid rồi mới sửa các cạnh xuyên qua công trình, nên tour có thể không tối ưu với độ dài bay thực. Ở cỡ vừa, mỗi tour có nhiều nhất 3 cạnh bị chắn và việc sửa làm đường bay dài thêm nhiều nhất \num{1.1}\,\%, nhưng công trình có nhiều vật cản xen giữa các viewpoint có thể chịu sai số lớn hơn.
+  \item Thời gian bay của phương pháp đề xuất được tính theo mô hình dừng ở mỗi viewpoint, không theo quỹ đạo trơn như FC-Planner, và không tính thời gian xoay thân, vốn chỉ có thể kéo dài các chặng ngắn hơn \num{2.25}~m (Mục~\ref{sec:metrics}); chỉ phần mở rộng mới xét các yếu tố này.
   \item Độ chồng lặp giữa các ảnh được đo nhưng không phải ràng buộc của bài toán, còn ánh sáng và nhòe do chuyển động không được mô hình hóa (G4). Khi chụp trong lúc bay, mức nhòe chỉ được hạn chế gián tiếp qua vận tốc tối đa khi chụp.
 \end{itemize}
 
 \subsection{Rough surfaces}
 \label{sec:rough-surfaces}
 
-Độ phủ giảm mạnh khi công trình có nhiều chi tiết nhỏ và gồ ghề. Tòa nhà 1 là một lâu đài trên nền đá, có mái ngói, tường gạch, dầm gỗ và nhiều hốc đá (Hình~\ref{fig:rough-surface}). Trên mô hình này, \textit{Joint, with MINCO (Enhance)} dùng \num{1400} viewpoint và bay gần 38 phút nhưng chỉ phủ được 53\,\% bề mặt, trong khi tòa nhà 2, có tường và mái phẳng, được phủ 90\,\% (Hình~\ref{fig:rviz-buildings}). Nguyên nhân nằm ở bước lấy mẫu:
+Độ phủ giảm mạnh khi công trình có nhiều chi tiết nhỏ và gồ ghề. Tòa nhà 1 là một lâu đài trên nền đá, có mái ngói, tường gạch, dầm gỗ và nhiều hốc đá (Hình~\ref{fig:rough-surface}). Trên mô hình này, \textit{Joint, with MINCO (Enhance)} dùng \num{1400} viewpoint và bay gần 38 phút nhưng chỉ phủ được 53\,\% bề mặt, trong khi tòa nhà 2, có tường và mái phẳng, được phủ 90\,\% (Hình~\ref{fig:rviz-buildings}).
+
+Nguyên nhân nằm ở bước lấy mẫu:
 \begin{itemize}
-  \item \emph{Các mảnh che lẫn nhau.} Ở chỗ gồ ghề, các mảnh cạnh nhau quay về nhiều hướng và che nhau, nên mỗi mảnh chỉ nhìn được từ một vùng hẹp.
-  \item \emph{Khó tìm chỗ đặt camera.} Viewpoint được lấy bằng cách lùi ra từ mảnh, nên dễ rơi vào chỗ quá gần một phần nhô ra bên cạnh. Ở tòa nhà 1, 76\,\% số lần thử bị loại vì quá gần công trình hoặc mặt đất, và chỉ 56\,\% số mảnh có viewpoint nhìn thấy (Bảng~\ref{tab:sim-camera}).
-  \item \emph{Các bước sau không bù được.} Set cover và tìm kiếm gộp chỉ chọn trong các viewpoint đã lấy mẫu. Mảnh không có viewpoint nào nhìn thấy vẫn bị bỏ sót, dù kế hoạch dùng thêm viewpoint hay bay lâu hơn.
+  \item \emph{Các mảnh che lẫn nhau}: ở chỗ gồ ghề, các mảnh cạnh nhau quay về nhiều hướng và che lẫn nhau, nên mỗi mảnh chỉ nhìn được từ một vùng hẹp.
+  \item \emph{Khó tìm chỗ đặt camera}: viewpoint được lấy bằng cách lùi ra từ mảnh, nên dễ rơi vào chỗ quá gần một phần nhô ra bên cạnh: ở tòa nhà 1, 76\,\% số lần thử bị loại vì quá gần công trình hoặc mặt đất, và chỉ 56\,\% số mảnh có viewpoint nhìn thấy (Bảng~\ref{tab:sim-camera}).
+  \item \emph{Các bước sau không bù được}: set cover và tìm kiếm gộp chỉ chọn trong các viewpoint đã lấy mẫu; mảnh không có viewpoint nào nhìn thấy vẫn bị bỏ sót, dù kế hoạch dùng thêm viewpoint hay bay lâu hơn.
 \end{itemize}
 
 Có thể khắc phục theo hai cách: lấy mẫu thêm nhiều lần riêng cho các mảnh bị sót, hoặc dùng camera gắn trên gimbal để nhìn vào chỗ khuất từ nhiều góc hơn.
@@ -91,8 +83,8 @@ Có thể khắc phục theo hai cách: lấy mẫu thêm nhiều lần riêng c
 \subsection{Extension}
 
 \begin{itemize}
-  \item Mô hình thời gian bay của tìm kiếm gộp là gần đúng và không có cận sai số lý thuyết. Trên chặng ngắn, hai lần đổi hướng liên tiếp ảnh hưởng tới nhau mà mô hình không xét (Mục~\ref{sec:flight-model}). Mô hình lệch chưa tới 2\,\% so với quỹ đạo MINCO khi UAV được chụp ở $v_{\max}$, nhưng tính thiếu 17--33\,\% thời gian khi vận tốc khi chụp chỉ còn \num{0.5}--1~m/s.
-  \item Tìm kiếm gộp không có cận xấp xỉ, và khoảng cách tới nghiệm tối ưu chỉ đo được trên các vùng con có 16 viewpoint lấy mẫu. Báo cáo chỉ dùng một metaheuristic là simulated annealing; ACO và thuật toán di truyền không được cài đặt để đối chiếu.
+  \item Mô hình thời gian bay của tìm kiếm gộp là gần đúng và không có cận sai số lý thuyết: trên chặng ngắn, hai lần đổi hướng liên tiếp ảnh hưởng tới nhau mà mô hình không xét (Mục~\ref{sec:flight-model}). Mô hình lệch chưa tới 2\,\% so với quỹ đạo MINCO khi UAV được chụp ở $v_{\max}$, nhưng tính thiếu 17--33\,\% thời gian khi vận tốc khi chụp chỉ còn \num{0.5}--1~m/s.
+  \item Tìm kiếm gộp không có cận xấp xỉ, và khoảng cách tới nghiệm tối ưu chỉ đo được trên các vùng con có 16 viewpoint lấy mẫu. Đồ án chỉ dùng một metaheuristic là simulated annealing; ACO và thuật toán di truyền không được cài đặt để đối chiếu.
   \item Tối ưu quỹ đạo là bài toán không lồi, nên quỹ đạo tìm được chỉ là tối ưu địa phương. Khoảng cách tới công trình được kiểm tra trên các mẫu với sai số tối đa 2~cm, và không áp dụng cho hai chặng nối với điểm cất cánh. Quỹ đạo không giữ được khoảng cách chỉ bị loại chứ chưa được sửa; điều này không xảy ra ở cấu hình chính, nhưng xảy ra với 1 trong 30 chuyến bay khi vận tốc khi chụp bị giới hạn ở \num{0.5}~m/s.
 \end{itemize}
 
@@ -100,7 +92,7 @@ Có thể khắc phục theo hai cách: lấy mẫu thêm nhiều lần riêng c
 
 \begin{itemize}
   \item Mặt đáy bệ tượng Christ, chiếm \num{7.3}\,\% diện tích, bị loại vì bệ đặt trên mặt đất, trong khi đám mây điểm của FC-Planner vẫn chứa mặt đáy.
-  \item Thành ống của Pipe khuyết sẵn một mảng trong lưới gốc. Các ô quay vào lòng ống bị loại khỏi tập cần phủ, và chỗ khuyết được đóng bằng khoảng trống của đường bay (Mục~\ref{sec:outer-side}).
+  \item Thành ống của Pipe khuyết sẵn một mảng trong lưới gốc; các ô quay vào lòng ống bị loại khỏi tập cần phủ, và chỗ khuyết được đóng bằng khoảng trống của đường bay (Mục~\ref{sec:outer-side}).
   \item Có \num{49.3}\,\% số mặt của lưới MBS nhìn thấy được từ cả hai phía, nhưng mỗi mặt chỉ giữ một pháp tuyến.
   \item Đám mây điểm của Pipe lệch khỏi lưới tam giác với khoảng cách trung vị \num{0.16}~m, nên Coverage FC-method của Pipe chịu thêm sai số đó.
 \end{itemize}
@@ -108,9 +100,9 @@ Có thể khắc phục theo hai cách: lấy mẫu thêm nhiều lần riêng c
 \subsection{Scope}
 
 \begin{itemize}
-  \item FC-Planner chưa được chạy trên cùng máy. Thời gian trong Bảng~\ref{tab:comparison} vì vậy chỉ cho biết bậc độ lớn, và kế hoạch của FC-Planner chưa được chấm bằng độ phủ của báo cáo.
-  \item Kế hoạch chỉ phủ mặt ngoài của công trình. Kiểm tra bên trong, như lòng ống của Pipe, nằm ngoài phạm vi báo cáo.
-  \item Thực nghiệm dùng ba cảnh benchmark của FC-Planner và ba tòa nhà mô phỏng.
+  \item FC-Planner chưa được chạy trên cùng máy, nên thời gian trong Bảng~\ref{tab:comparison} chỉ cho biết bậc độ lớn, và kế hoạch của FC-Planner chưa được chấm bằng độ phủ của đồ án.
+  \item Kế hoạch chỉ phủ mặt ngoài của công trình; kiểm tra bên trong, như lòng ống của Pipe, nằm ngoài phạm vi đồ án.
+  \item Thực nghiệm chỉ dùng ba cảnh benchmark của FC-Planner và ba tòa nhà mô phỏng.
   \item Thuật toán Christofides chỉ được trình bày về mặt lý thuyết.
   \item Các kế hoạch chưa được bay, trong mô phỏng hay ngoài thực tế. Vì vậy, sai số định vị và sai số bám đường bay (G2), cùng khác biệt giữa mô hình và công trình thực (G3), chưa được đo.
 \end{itemize}

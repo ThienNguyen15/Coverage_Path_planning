@@ -16,7 +16,7 @@ Phương pháp đề xuất giải bài toán theo hướng hai pha (Mục~\ref{
 \label{fig:pipeline}
 \end{figure}
 
-Thiết kế theo ba nguyên tắc:
+Thiết kế tuân theo ba nguyên tắc:
 \begin{itemize}
   \item Mỗi bước giải một bài toán NP-hard có một bộ giải chính xác hoặc một cận dưới đi kèm, để optimality gap được đo bằng số liệu chứ không chỉ ước lượng bằng cận lý thuyết.
   \item Mọi tính ngẫu nhiên đến từ một bộ sinh số ngẫu nhiên khởi tạo bằng seed của lần chạy, nên mọi kết quả tái lập được.
@@ -53,7 +53,7 @@ Mỗi cảnh của FC-Planner đi kèm một lưới tam giác để hiển th�
   \item Phép bắn tia hai phía cần bề mặt liền để tia chạm vào; các điểm rời rạc không chắn được tia.
 \end{itemize}
 
-Lưới tam giác của FC-Planner được tạo để hiển thị, nên có bốn khiếm khuyết khi dùng cho bài toán phủ:
+Tuy vậy, lưới tam giác của FC-Planner được tạo để hiển thị, nên có bốn khiếm khuyết khi dùng cho bài toán phủ:
 \begin{itemize}
   \item Mặt có pháp tuyến quay ngược. Mảnh tạo từ mặt này không bao giờ thỏa (R3), làm set cover vô nghiệm hoặc đẩy viewpoint vào trong công trình.
   \item Mặt bị lặp.
@@ -77,7 +77,7 @@ Cách làm này không cần lưới kín, và đó là điều bắt buộc vì
 
 \subsection{Exact voxelisation}
 
-Voxel hóa theo ba quy tắc (Hình~\ref{fig:normalisation}b):
+Voxel hóa tuân theo ba quy tắc (Hình~\ref{fig:normalisation}b):
 \begin{itemize}
   \item Một ô cạnh $\rho$ được giữ khi bề mặt đi qua nó, kể cả khi bề mặt chỉ cắt qua một góc ô. Các ô có thể bị cắt được tìm bằng lấy mẫu dày trên từng tam giác, rồi bổ sung bằng phép thử giao tam giác--hình hộp theo định lý trục tách~\cite{akenine2001fast}.
   \item Pháp tuyến của ô lấy từ tam giác gần tâm ô nhất, thay vì phân tích thành phần chính, vốn không xác định được dấu và làm cong pháp tuyến ở cạnh sắc.
@@ -94,15 +94,15 @@ Voxel hóa theo ba quy tắc (Hình~\ref{fig:normalisation}b):
 \subsection{Outer side of a hollow model}
 \label{sec:outer-side}
 
-Nhiệm vụ chỉ phủ mặt ngoài. Phép thử tia đã loại các mặt nằm kín trong công trình, nhưng không loại được mặt trong của Pipe, vì qua chỗ khuyết của thành ống vẫn có tia mở. FC-Planner~\cite{feng2024fcplanner} coi không gian bên trong công trình là vùng cấm đối với viewpoint và đường bay. Báo cáo dùng cùng ràng buộc cho Pipe, ở hai chỗ:
+Nhiệm vụ chỉ phủ mặt ngoài. Phép thử tia đã loại các mặt nằm kín trong công trình, nhưng không loại được mặt trong của Pipe, vì qua chỗ khuyết của thành ống vẫn có tia mở. FC-Planner~\cite{feng2024fcplanner} coi không gian bên trong công trình là vùng cấm đối với viewpoint và đường bay, và cùng ràng buộc này được áp dụng cho Pipe ở hai chỗ:
 \begin{itemize}
-  \item \emph{Ô cần phủ.} Ô quay vào lòng ống bị loại khỏi $C$. Để biết một ô quay về phía nào, không gian trống quanh mô hình được chia thành phía ngoài và phía trong trên lưới voxel:
+  \item \emph{Ô cần phủ}: ô quay vào lòng ống bị loại khỏi $C$. Để biết một ô quay về phía nào, không gian trống quanh mô hình được chia thành phía ngoài và phía trong trên lưới voxel:
   \begin{enumerate}
     \item Các voxel trống cách mọi ô ít nhất $r_{\text{safe}}$ là những vị trí đặt được viewpoint. Chúng tạo thành hai vùng lớn tách rời: vùng bao quanh công trình nhận nhãn ngoài, vùng trong lòng ống nhận nhãn trong.
     \item Hai nhãn loang dần sang các voxel trống còn lại, mỗi lượt một lớp, và gặp nhau ở chỗ khuyết của thành ống cùng các khe hẹp trong mặt bích.
     \item Một ô được giữ khi voxel trống đầu tiên gặp được theo pháp tuyến, trong phạm vi năm ô, mang nhãn ngoài. Ô ở góc lõm không gặp voxel trống nào thì xét các voxel kề nó ở phía pháp tuyến.
   \end{enumerate}
-  \item \emph{Đường bay.} Các bu lông chắn ngang chỗ khuyết, nên đường rộng nhất chui qua đó chỉ có khoảng trống khoảng \num{1.8}~m. Lưới thô của Pipe dùng $r_{\text{path}} = 2$~m, nên lòng ống không nối được với điểm cất cánh, và không viewpoint hay đường bay nào vào đó (Mục~\ref{sec:distance}).
+  \item \emph{Đường bay}: các bu lông chắn ngang chỗ khuyết, nên đường rộng nhất chui qua đó chỉ có khoảng trống khoảng \num{1.8}~m. Lưới thô của Pipe dùng $r_{\text{path}} = 2$~m, nên lòng ống không nối được với điểm cất cánh, và không viewpoint hay đường bay nào vào đó (Mục~\ref{sec:distance}).
 \end{itemize}
 
 Bước này loại \num{223680} ô, tức \num{13.6}\,\% số ô mà bề mặt Pipe đi qua. Khe giữa hai mặt bích và khe quanh bu lông thông ra bên ngoài, nên vẫn thuộc mặt ngoài và được giữ. Áp cùng phép thử cho Christ và MBS, chỉ có 4 và 722 ô quay vào trong, chưa tới \num{0.1}\,\% số ô, nên hai mô hình này không cần bước này; các khe giữa ba tòa tháp của MBS lộ ra ngoài nên thuộc mặt ngoài.
@@ -120,11 +120,11 @@ Ba mô hình giữ hệ tọa độ của FC-Planner, nên điểm cất cánh v
 
 Hai bước kiểm chứng không dùng lại mã của bước được kiểm tra:
 \begin{itemize}
-  \item \textit{Bề mặt.} Bắn tia từ hàng nghìn viewpoint gần và xa, đếm tỉ lệ tia chạm mặt có pháp tuyến hướng về camera và tỉ lệ tia chạm mặt đã bị loại; đặt camera trên pháp tuyến ở khoảng cách 1--8~m để so tầm nhìn với pháp tuyến đảo ngược.
-  \item \textit{Voxel.} Lấy 3 triệu mẫu độc lập trên bề mặt, yêu cầu ô của mọi mẫu có trong lưới voxel, và đo độ khớp pháp tuyến. Với Pipe, các mẫu nằm trên ô quay vào lòng ống được bỏ qua.
+  \item \emph{Bề mặt}: bắn tia từ hàng nghìn viewpoint gần và xa, đếm tỉ lệ tia chạm mặt có pháp tuyến hướng về camera và tỉ lệ tia chạm mặt đã bị loại; đặt camera trên pháp tuyến ở khoảng cách 1--8~m để so tầm nhìn với pháp tuyến đảo ngược.
+  \item \emph{Voxel}: lấy 3 triệu mẫu độc lập trên bề mặt, yêu cầu ô của mọi mẫu có trong lưới voxel, và đo độ khớp pháp tuyến. Với Pipe, các mẫu nằm trên ô quay vào lòng ống được bỏ qua.
 \end{itemize}
 
-Bảng~\ref{tab:normalisation} ghi kết quả. Ba số liệu cần giải thích:
+Bảng~\ref{tab:normalisation} ghi kết quả. Ba số liệu sau cần được giải thích thêm:
 \begin{itemize}
   \item Có \num{49.3}\,\% số mặt của MBS nhìn thấy được từ hai phía, do các tấm mỏng và tường hở. Mỗi mặt chỉ giữ một pháp tuyến, hướng về phía thoáng hơn.
   \item Mặt ngoài của Pipe có nhiều khe hẹp giữa các mặt bích và quanh bu lông. Các mảnh ở đó khó phủ, nên $|\Pstar|/m$ của Pipe được dự kiến thấp hơn hai mô hình kia.
@@ -169,10 +169,10 @@ Pháp tuyến của ô khớp với mặt của mẫu (\%) & \num{97.89} & \num{
 
 Bước 1 sinh $N = \eta m$ viewpoint, với $\eta$ là số viewpoint lấy mẫu trên mỗi mảnh. Chiến lược chính là \emph{normal-offset với seeding} (Hình~\ref{fig:sampling}):
 \begin{itemize}
-  \item \textit{Normal-offset.} Với mảnh $p_i$, hướng nhìn $\mathbf{f}_0$ được lấy đều trên chỏm cầu nửa góc $\gamma$ quanh $-\mathbf{n}_i$. Góc ngẩng được kẹp vào giới hạn gimbal, và góc hướng được lấy ngẫu nhiên khi hướng nhìn gần thẳng đứng. Camera lùi theo trục quang một khoảng $d \sim \mathcal{U}[d_{\text{lo}}, d_{\text{hi}}] \subset [r_{\text{safe}}, d_{\max})$, nên mảnh nằm ở tâm ảnh khi góc ngẩng không bị kẹp. Một mẫu chỉ được nhận khi viewpoint hợp lệ (Định nghĩa~\ref{def:viewpoint}) và nhìn thấy chính mảnh sinh ra nó.
-  \item \textit{Seeding.} Các mảnh được duyệt theo một hoán vị ngẫu nhiên, và mỗi mảnh được thử tối đa $T$ lần cho tới khi có viewpoint đầu tiên nhìn thấy nó. Phần còn lại, cho đủ $\eta m$ viewpoint, chọn mảnh với xác suất tỉ lệ với số ô của mảnh. Tổng số lần thử bị chặn bởi $(\eta m + m)\,T$.
-  \item \textit{Bay tới được từ $v_0$.} Điều kiện này được kiểm tra trên lưới thô của không gian trống (Mục~\ref{sec:distance}), dựng một lần cho mỗi mô hình trước khi lấy mẫu. Vị trí chỉ được nhận khi ô thô của nó nối được với ô của $v_0$, nên không viewpoint nào nằm bên trong công trình, như lòng ống của Pipe hay lòng các tòa tháp của MBS, dù ở đó vẫn có vị trí đủ xa bề mặt.
-  \item \textit{Camera gắn cứng.} Góc ngẩng bằng $\varphi_0$. Nếu camera lùi theo trục quang, tia tới một mái ngang chỉ dốc $15^\circ$, tức góc tới là $75^\circ > \theta_{\max}$, và mái không bao giờ được nhìn thấy. Vì vậy camera lùi theo tia giữ góc ngẩng của $\mathbf{f}_0$, kẹp vào $\varphi_0 \pm \beta$ với $\beta = \num{0.8}\,\alpha_v/2$; mảnh lệch khỏi tâm ảnh nhưng vẫn nằm trong trường nhìn.
+  \item \emph{Normal-offset}: với mảnh $p_i$, hướng nhìn $\mathbf{f}_0$ được lấy đều trên chỏm cầu nửa góc $\gamma$ quanh $-\mathbf{n}_i$. Góc ngẩng được kẹp vào giới hạn gimbal, và góc hướng được lấy ngẫu nhiên khi hướng nhìn gần thẳng đứng. Camera lùi theo trục quang một khoảng $d \sim \mathcal{U}[d_{\text{lo}}, d_{\text{hi}}] \subset [r_{\text{safe}}, d_{\max})$, nên mảnh nằm ở tâm ảnh khi góc ngẩng không bị kẹp. Một mẫu chỉ được nhận khi viewpoint hợp lệ (Định nghĩa~\ref{def:viewpoint}) và nhìn thấy chính mảnh sinh ra nó.
+  \item \emph{Seeding}: các mảnh được duyệt theo một hoán vị ngẫu nhiên, và mỗi mảnh được thử tối đa $T$ lần cho tới khi có viewpoint đầu tiên nhìn thấy nó. Phần còn lại, cho đủ $\eta m$ viewpoint, chọn mảnh với xác suất tỉ lệ với số ô của mảnh. Tổng số lần thử bị chặn bởi $(\eta m + m)\,T$.
+  \item \emph{Bay tới được từ $v_0$}: điều kiện này được kiểm tra trên lưới thô của không gian trống (Mục~\ref{sec:distance}), dựng một lần cho mỗi mô hình trước khi lấy mẫu. Vị trí chỉ được nhận khi ô thô của nó nối được với ô của $v_0$, nên không viewpoint nào nằm bên trong công trình, như lòng ống của Pipe hay lòng các tòa tháp của MBS, dù ở đó vẫn có vị trí đủ xa bề mặt.
+  \item \emph{Camera gắn cứng}: góc ngẩng bằng $\varphi_0$. Nếu camera lùi theo trục quang, tia tới một mái ngang chỉ dốc $15^\circ$, tức góc tới là $75^\circ > \theta_{\max}$, và mái không bao giờ được nhìn thấy. Vì vậy, camera lùi theo tia giữ góc ngẩng của $\mathbf{f}_0$, kẹp vào $\varphi_0 \pm \beta$ với $\beta = \num{0.8}\,\alpha_v/2$; mảnh lệch khỏi tâm ảnh nhưng vẫn nằm trong trường nhìn.
 \end{itemize}
 
 Chiến lược đối chứng là \emph{uniform shell}: vị trí được lấy đều trong hộp bao của $C$ nở thêm $d_{\max}$, camera nhìn về ô gần nhất, và mẫu được nhận khi viewpoint hợp lệ và nhìn thấy ô đó. Thuật toán~\ref{alg:sampling} tóm tắt chiến lược chính.
@@ -209,13 +209,7 @@ $V \gets \emptyset$\;
 }
 \end{algorithm}
 
-\subsection{Design rationale}
-
-\begin{itemize}
-  \item Lấy mẫu đều trong không gian lãng phí phần lớn mẫu, vì một vị trí ngẫu nhiên hiếm khi nhìn một mảnh ở góc tới cho phép. Normal-offset đặt camera trước một mảnh cụ thể, nên mỗi viewpoint được nhận phủ ít nhất một mảnh.
-  \item Seeding cho mỗi mảnh $T$ lần thử độc lập, đúng điều kiện của Mệnh đề~\ref{prop:sampling-complete} về xác suất bỏ sót.
-  \item Góc nón $\gamma > 0$ giúp các mảnh nằm sâu giữa các cấu trúc khác vẫn có viewpoint hợp lệ; $\gamma$ được hiệu chỉnh trên số liệu ở Mục~\ref{sec:calibration}.
-\end{itemize}
+Thiết kế này xuất phát từ quan sát rằng lấy mẫu đều trong không gian lãng phí phần lớn mẫu, vì một vị trí ngẫu nhiên hiếm khi nhìn một mảnh ở góc tới cho phép. Normal-offset đặt camera trước một mảnh cụ thể, nên mỗi viewpoint được nhận phủ ít nhất một mảnh. Seeding cho mỗi mảnh $T$ lần thử độc lập, đúng điều kiện của Mệnh đề~\ref{prop:sampling-complete} về xác suất bỏ sót. Góc nón $\gamma > 0$ giúp các mảnh nằm sâu giữa các cấu trúc khác vẫn có viewpoint hợp lệ; giá trị của $\gamma$ được hiệu chỉnh trên số liệu ở Mục~\ref{sec:calibration}.
 
 \begin{figure}[H]
 \centering
@@ -259,24 +253,18 @@ $\mathbf{u} \gets \lfloor \mathbf{x}/\rho \rfloor$;\quad $\mathbf{g} \gets \lflo
 \label{fig:dda}
 \end{figure}
 
-\subsection{Design rationale}
-
-\begin{itemize}
-  \item Điều kiện (R4) tốn tới $\ell = 3\lceil d_{\max}/\rho \rceil + 1$ bước DDA cho mỗi cặp, còn (R1)--(R3) chỉ $O(1)$, nên thứ tự kiểm tra quyết định chi phí của bước.
-  \item Lưới bit dày được dùng thay cho bảng băm các ô bị chiếm: mỗi bước DDA chỉ đọc một bit, và bộ nhớ được truy cập liền mạch theo tia. Bộ nhớ cần là \num{25.0}, \num{1.8} và \num{16.5}~MB cho Pipe, Christ và MBS.
-  \item Spatial hashing với cạnh ô $d_{\max}$ bảo đảm mọi mảnh trong bán kính truy vấn nằm trong 27 ô quanh viewpoint. Với bán kính cố định, cấu trúc này đơn giản hơn kd-tree và xây được trong thời gian tuyến tính.
-\end{itemize}
+Thứ tự kiểm tra trên quyết định chi phí của bước, vì điều kiện (R4) tốn tới $\ell = 3\lceil d_{\max}/\rho \rceil + 1$ bước DDA cho mỗi cặp, trong khi (R1)--(R3) chỉ tốn $O(1)$. Lưới bit dày được dùng thay cho bảng băm các ô bị chiếm, vì mỗi bước DDA khi đó chỉ đọc một bit và bộ nhớ được truy cập liền mạch theo tia; bộ nhớ cần là \num{25.0}, \num{1.8} và \num{16.5}~MB cho Pipe, Christ và MBS. Spatial hashing với cạnh ô $d_{\max}$ bảo đảm mọi mảnh trong bán kính truy vấn nằm trong 27 ô quanh viewpoint; với bán kính cố định, cấu trúc này đơn giản hơn kd-tree và xây được trong thời gian tuyến tính.
 
 \section{Set Cover Solvers}
 \label{sec:setcover}
 
 \subsection{Greedy algorithm}
 
-Greedy~\cite{johnson1974approximation,lovasz1975ratio,chvatal1979greedy} xây tập phủ từng bước. Gain của một viewpoint là số mảnh chưa được phủ mà nó nhìn thấy; ở mỗi vòng, thuật toán chọn viewpoint có gain lớn nhất (Thuật toán~\ref{alg:greedy}). Khi nhiều viewpoint cùng có gain lớn nhất, viewpoint có chỉ số nhỏ nhất được chọn. Quy tắc tie-breaking cố định này làm kết quả không phụ thuộc vào thứ tự duyệt, nên cùng một seed luôn cho cùng một tập phủ. Báo cáo cài đặt ba biến thể của cùng quy tắc chọn, khác nhau ở cách tìm viewpoint có gain lớn nhất:
+Greedy~\cite{johnson1974approximation,lovasz1975ratio,chvatal1979greedy} xây tập phủ từng bước. Gain của một viewpoint là số mảnh chưa được phủ mà nó nhìn thấy; ở mỗi vòng, thuật toán chọn viewpoint có gain lớn nhất (Thuật toán~\ref{alg:greedy}). Khi nhiều viewpoint cùng có gain lớn nhất, viewpoint có chỉ số nhỏ nhất được chọn. Quy tắc tie-breaking cố định này làm kết quả không phụ thuộc vào thứ tự duyệt, nên cùng một seed luôn cho cùng một tập phủ. Nhóm cài đặt ba biến thể của cùng quy tắc chọn, khác nhau ở cách tìm viewpoint có gain lớn nhất:
 \begin{itemize}
-  \item \emph{Naive greedy.} Mỗi vòng tính lại gain của mọi viewpoint, mất $O(|S| \cdot \nnz)$. Đây là bản tham chiếu.
-  \item \emph{Lazy greedy}~\cite{minoux1978accelerated}. Một max-heap lưu các viewpoint theo khóa $(g'_j, -j)$, với $g'_j$ là gain ở lần tính gần nhất. Gain chỉ giảm theo thời gian, nên $g'_j$ luôn là một cận trên của gain hiện tại. Phần tử ở đỉnh heap được tính lại gain: nếu khóa mới không nhỏ hơn khóa của phần tử kế tiếp thì viewpoint đó được chọn, nếu không nó được đẩy lại vào heap. Mệnh đề~\ref{prop:lazy} chứng minh biến thể này chọn đúng dãy viewpoint của naive greedy.
-  \item \emph{Bucket queue} (Thuật toán~\ref{alg:bucket}, Hình~\ref{fig:bucket}). Mỗi giá trị gain từ $0$ đến $\Delta$ có một danh sách liên kết đôi chứa các viewpoint có gain đó. Khi một mảnh được phủ, mỗi viewpoint nhìn thấy mảnh đó được chuyển xuống danh sách thấp hơn một bậc trong $O(1)$. Viewpoint được lấy ở đầu danh sách cao nhất khác rỗng, nên khi nhiều viewpoint cùng gain, biến thể này có thể chọn khác hai biến thể kia. Tập phủ khi đó có thể khác, nhưng cận xấp xỉ vẫn giữ nguyên.
+  \item \emph{Naive greedy}: mỗi vòng tính lại gain của mọi viewpoint, mất $O(|S| \cdot \nnz)$. Đây là bản tham chiếu.
+  \item \emph{Lazy greedy}~\cite{minoux1978accelerated}: một max-heap lưu các viewpoint theo khóa $(g'_j, -j)$, với $g'_j$ là gain ở lần tính gần nhất. Gain chỉ giảm theo thời gian, nên $g'_j$ luôn là một cận trên của gain hiện tại. Phần tử ở đỉnh heap được tính lại gain: nếu khóa mới không nhỏ hơn khóa của phần tử kế tiếp thì viewpoint đó được chọn, nếu không nó được đẩy lại vào heap. Mệnh đề~\ref{prop:lazy} chứng minh biến thể này chọn đúng dãy viewpoint của naive greedy.
+  \item \emph{Bucket queue} (Thuật toán~\ref{alg:bucket}, Hình~\ref{fig:bucket}): mỗi giá trị gain từ $0$ đến $\Delta$ có một danh sách liên kết đôi chứa các viewpoint có gain đó. Khi một mảnh được phủ, mỗi viewpoint nhìn thấy mảnh đó được chuyển xuống danh sách thấp hơn một bậc trong $O(1)$. Viewpoint được lấy ở đầu danh sách cao nhất khác rỗng, nên khi nhiều viewpoint cùng gain, biến thể này có thể chọn khác hai biến thể kia. Tập phủ khi đó có thể khác, nhưng cận xấp xỉ vẫn giữ nguyên.
 \end{itemize}
 
 Sau greedy, bước pruning xét các viewpoint theo thứ tự ngược với thứ tự được chọn và loại viewpoint mà mọi mảnh của nó đã được một viewpoint khác trong $S$ phủ. Kết quả là một tập phủ tối tiểu, tức không thể bỏ thêm viewpoint nào (Mệnh đề~\ref{prop:prune}).
@@ -323,16 +311,10 @@ Mô hình~\eqref{eq:ilp} được giải bằng HiGHS~\cite{huangfu2018paralleli
   \item Nghiệm greedy được dùng làm nghiệm khởi đầu.
   \item Bước tiền xử lý của bộ giải cố định các cột bắt buộc, tức viewpoint duy nhất nhìn thấy một mảnh nào đó, và loại các cột bị trội.
   \item Khi hết thời gian, nghiệm tốt nhất được báo cáo cùng cận dưới và MIP gap.
-  \item LP nới lỏng cho cận dưới $\lceil \OPT_{\mathrm{LP}} \rceil$ trên các instance mà ILP không giải xong.
+  \item Trên các instance mà ILP không giải xong, LP nới lỏng cho cận dưới $\lceil \OPT_{\mathrm{LP}} \rceil$.
 \end{itemize}
 
-\subsection{Design rationale}
-
-\begin{itemize}
-  \item Naive greedy, lazy greedy và bucket queue là ba mức chi phí của cùng một thuật toán: lần lượt $O(|S| \cdot \nnz)$, $O(|S|(\nnz + N \log N))$ trong trường hợp xấu nhất, và $O(\nnz + N + \Delta)$.
-  \item Gain là số nguyên trong $[0, \Delta]$ và chỉ giảm, nên bucket queue thay được heap mà vẫn đúng, với độ phức tạp tuyến tính theo kích thước của $A$.
-  \item ILP giải được tới tối ưu các instance nhỏ, nên cho optimality gap thật thay vì chỉ cận $H(\Delta)$.
-\end{itemize}
+Ba bộ giải greedy ở trên thực chất là ba mức chi phí của cùng một thuật toán: naive greedy tốn $O(|S| \cdot \nnz)$, lazy greedy tốn $O(|S|(\nnz + N \log N))$ trong trường hợp xấu nhất, còn bucket queue tốn $O(\nnz + N + \Delta)$. Bucket queue thay được heap mà vẫn đúng vì gain là số nguyên trong $[0, \Delta]$ và chỉ giảm, nhờ đó độ phức tạp tuyến tính theo kích thước của $A$. ILP bổ sung cho các bộ giải này ở chỗ giải được tới tối ưu các instance nhỏ, nên cho optimality gap thật thay vì chỉ cận $H(\Delta)$.
 
 \begin{figure}[H]
 \centering
@@ -348,13 +330,9 @@ TSP được giải trên metric Euclid, với ma trận dựng trong $O(k^2)$. 
 
 \subsection{Coarse free-space grid}
 
-Lưới thô cạnh $g = 1$~m phủ hộp bao của $C \cup \{v_0\}$ nở thêm $d_{\max} + 2g$. Một ô là \emph{trống} khi tâm của nó cách tâm mọi ô của $C$ ít nhất $r_{\text{path}}$ và, khi có mặt đất, không thấp hơn $z_g + r_{\text{path}}$. Báo cáo dùng $r_{\text{path}} = 1$~m; riêng Pipe dùng $r_{\text{path}} = 2$~m để đóng chỗ khuyết của thành ống (Mục~\ref{sec:outer-side}). Cả hai giá trị thỏa $r_{\text{path}} \ge \frac{\sqrt3}{2}(g + \rho)$, nên theo Mệnh đề~\ref{prop:grid-safe} mọi cạnh lưới nối hai ô trống không đi vào ô nào của $C$.
+Lưới thô cạnh $g = 1$~m phủ hộp bao của $C \cup \{v_0\}$ nở thêm $d_{\max} + 2g$. Một ô là \emph{trống} khi tâm của nó cách tâm mọi ô của $C$ ít nhất $r_{\text{path}}$ và, khi có mặt đất, không thấp hơn $z_g + r_{\text{path}}$. Giá trị mặc định là $r_{\text{path}} = 1$~m, riêng Pipe dùng $r_{\text{path}} = 2$~m để đóng chỗ khuyết của thành ống (Mục~\ref{sec:outer-side}). Cả hai giá trị thỏa $r_{\text{path}} \ge \frac{\sqrt3}{2}(g + \rho)$, nên theo Mệnh đề~\ref{prop:grid-safe} mọi cạnh lưới nối hai ô trống không đi vào ô nào của $C$.
 
-Lưới được dựng bằng một lượt duyệt các ô mịn; mỗi ô mịn đánh dấu là bị chặn mọi ô thô có tâm cách nó dưới $r_{\text{path}}$:
-\begin{itemize}
-  \item Một ô mịn trong ô thô $\mathbf{u}$ lệch khỏi tâm của $\mathbf{u}$ không quá $g/2$ theo mỗi trục. Vì vậy ô thô $\mathbf{u} + \mathbf{k}$ chỉ có thể cách nó dưới $r_{\text{path}}$ khi $(|k_a| - \tfrac12)\, g < r_{\text{path}}$, tức $|k_a| \le R = \lceil r_{\text{path}}/g + \tfrac12 \rceil - 1$ với mọi trục $a$.
-  \item Do đó duyệt khối $(2R+1)^3$ ô quanh $\mathbf{u}$ là đủ, và cho đúng tập ô trống như khi truy vấn kd-tree cho từng ô thô. Chi phí là $O(|C|(2R+1)^3 + G)$ thay cho $O(G \log |C|)$, với $G$ là số ô thô.
-\end{itemize}
+Lưới được dựng bằng một lượt duyệt các ô mịn; mỗi ô mịn đánh dấu là bị chặn mọi ô thô có tâm cách nó dưới $r_{\text{path}}$. Một ô mịn trong ô thô $\mathbf{u}$ lệch khỏi tâm của $\mathbf{u}$ không quá $g/2$ theo mỗi trục. Do đó, ô thô $\mathbf{u} + \mathbf{k}$ chỉ có thể cách nó dưới $r_{\text{path}}$ khi $(|k_a| - \tfrac12)\, g < r_{\text{path}}$, tức $|k_a| \le R = \lceil r_{\text{path}}/g + \tfrac12 \rceil - 1$ với mọi trục $a$. Như vậy, duyệt khối $(2R+1)^3$ ô quanh $\mathbf{u}$ là đủ, và cho đúng tập ô trống như khi truy vấn kd-tree cho từng ô thô, với chi phí $O(|C|(2R+1)^3 + G)$ thay cho $O(G \log |C|)$, trong đó $G$ là số ô thô.
 
 Sau đó, một phép loang (flood fill) qua 26 láng giềng chia các ô trống thành các thành phần liên thông, trong $O(G)$. Một vị trí bay tới được từ $v_0$ khi ô của nó cùng thành phần với ô của $v_0$. Khi vị trí nằm trong một ô không trống, ô trống gần nhất mà nó nối thẳng tới được dùng thay, giống hai đầu của đường sửa ở phần dưới.
 
@@ -383,10 +361,10 @@ Mọi viewpoint đều bay tới được từ $v_0$, nên cạnh bị chắn n�
 
 Tour ban đầu và bước cải thiện cục bộ được xây như sau:
 \begin{itemize}
-  \item \emph{Nearest neighbour (NN).} Xuất phát từ $v_0$, ở mỗi bước đi tới đỉnh gần nhất chưa thăm, trong $O(k^2)$.
-  \item \emph{Bước 2-opt}~\cite{croes1958method}. Bỏ hai cạnh $(a,b)$ và $(c,e)$ rồi nối lại thành $(a,c)$ và $(b,e)$ bằng cách đảo đoạn từ $b$ tới $c$ (Hình~\ref{fig:twoopt}), khi độ dài giảm nhiều hơn $\varepsilon = 10^{-9}$.
-  \item \emph{First-improvement} (Thuật toán~\ref{alg:twoopt}), bản dùng trong phương pháp đề xuất. Mỗi lượt quét $O(k^2)$ cặp cạnh, nhận ngay mọi bước cải thiện và dừng khi một lượt không cải thiện được.
-  \item \emph{Láng giềng gần nhất.} Bản chỉ xét $K$ láng giềng gần nhất của mỗi đỉnh, với $O(kK)$ mỗi lượt. Bản này chỉ được đo thời gian trên dãy tour theo cỡ (Mục~\ref{sec:scaling}).
+  \item \emph{Nearest neighbour (NN)}: xuất phát từ $v_0$, ở mỗi bước đi tới đỉnh gần nhất chưa thăm, trong $O(k^2)$.
+  \item \emph{Bước 2-opt}~\cite{croes1958method}: bỏ hai cạnh $(a,b)$ và $(c,e)$ rồi nối lại thành $(a,c)$ và $(b,e)$ bằng cách đảo đoạn từ $b$ tới $c$ (Hình~\ref{fig:twoopt}), khi độ dài giảm nhiều hơn $\varepsilon = 10^{-9}$.
+  \item \emph{First-improvement} (Thuật toán~\ref{alg:twoopt}), bản dùng trong phương pháp đề xuất: mỗi lượt quét $O(k^2)$ cặp cạnh, nhận ngay mọi bước cải thiện và dừng khi một lượt không cải thiện được.
+  \item \emph{Láng giềng gần nhất}: bản chỉ xét $K$ láng giềng gần nhất của mỗi đỉnh, với $O(kK)$ mỗi lượt. Bản này chỉ được đo thời gian trên dãy tour theo cỡ (Mục~\ref{sec:scaling}).
 \end{itemize}
 
 \begin{figure}[H]
@@ -418,15 +396,15 @@ Tour ban đầu và bước cải thiện cục bộ được xây như sau:
 
 \subsection{Lin--Kernighan--Helsgaun}
 
-LKH~\cite{helsgaun2000effective,helsgaun2009general} cải tiến heuristic Lin--Kernighan~\cite{lin1973effective} bằng các bước $k$-opt tổng quát và một candidate set gồm các cạnh gần nhất theo độ đo $\alpha$-nearness. Báo cáo dùng bản LKH đi kèm FC-Planner~\cite{fcplanner2024code} với cùng tham số; khoảng cách được làm tròn tới milimét, và seed của LKH bằng seed của lần chạy.
+LKH~\cite{helsgaun2000effective,helsgaun2009general} cải tiến heuristic Lin--Kernighan~\cite{lin1973effective} bằng các bước $k$-opt tổng quát và một candidate set gồm các cạnh gần nhất theo độ đo $\alpha$-nearness. Đồ án dùng bản LKH đi kèm FC-Planner~\cite{fcplanner2024code} với cùng tham số; khoảng cách được làm tròn tới milimét, và seed của LKH bằng seed của lần chạy.
 
 \subsection{Exact solvers and lower bounds}
 
 Pha 2 có ba mốc so sánh:
 \begin{itemize}
-  \item \emph{DFJ}~\cite{dantzig1954solution}, giải bằng sinh ràng buộc dần. Mỗi vòng giải bài toán chỉ có ràng buộc bậc 2 và các ràng buộc cắt đã thêm, rồi thêm một ràng buộc cắt cho mỗi chu trình con của nghiệm. Nghiệm đầu tiên chỉ gồm một chu trình là tour tối ưu; khi hết thời gian, giá trị của vòng cuối là một cận dưới.
-  \item \emph{Held--Karp}~\cite{held1962dynamic,bellman1962dynamic}. Quy hoạch động cho tour tối ưu khi $k \le 20$ và dùng để kiểm tra chéo DFJ.
-  \item \emph{MST}. Cây khung nhỏ nhất tính bằng thuật toán Prim~\cite{prim1957shortest} trong $O(k^2)$ cho cận dưới $\mathrm{MST} \le \OPT_{\mathrm{TSP}}$ trên mọi instance (Bổ đề~\ref{lem:mst}).
+  \item \emph{DFJ}~\cite{dantzig1954solution}, giải bằng sinh ràng buộc dần: mỗi vòng giải bài toán chỉ có ràng buộc bậc 2 và các ràng buộc cắt đã thêm, rồi thêm một ràng buộc cắt cho mỗi chu trình con của nghiệm. Nghiệm đầu tiên chỉ gồm một chu trình là tour tối ưu; khi hết thời gian, giá trị của vòng cuối là một cận dưới.
+  \item \emph{Held--Karp}~\cite{held1962dynamic,bellman1962dynamic}: quy hoạch động cho tour tối ưu khi $k \le 20$, dùng để kiểm tra chéo DFJ.
+  \item \emph{MST}: cây khung nhỏ nhất tính bằng thuật toán Prim~\cite{prim1957shortest} trong $O(k^2)$ cho cận dưới $\mathrm{MST} \le \OPT_{\mathrm{TSP}}$ trên mọi instance (Bổ đề~\ref{lem:mst}).
 \end{itemize}
 
 \section{Coverage Evaluation}
@@ -450,13 +428,13 @@ Một kế hoạch gồm tập viewpoint $S$ và tour $\pi$. Mục này định 
   \mathrm{Coverage}(S) = \frac{\big|\{\, c \in C : \exists\, v \in S,\ \vis(v, \mathbf{c}) \,\}\big|}{|C|} .
 \]
 
-Trước khi chọn viewpoint, hai tỉ lệ khác đo chất lượng của bước lấy mẫu:
+Trước khi chọn viewpoint, chất lượng của bước lấy mẫu được đo bằng hai tỉ lệ khác:
 \begin{itemize}
   \item \emph{Coverable Patches} là tỉ lệ $|\Pstar|/m$, tức phần mảnh có ít nhất một viewpoint lấy mẫu nhìn thấy. Set cover chỉ phủ được phần này, nên một tỉ lệ thấp cho biết độ phủ bị giới hạn ngay từ bước lấy mẫu, không phải do cách chọn viewpoint.
-  \item \emph{Seeded Patches} là tỉ lệ mảnh nhận được viewpoint trong lượt seeding, tức đặt được camera ngay trước mặt. Tỉ lệ này cho biết quanh công trình có nhiều hay ít chỗ trống cho camera. Nó không đo độ phủ, vì mảnh không có viewpoint riêng vẫn có thể được viewpoint của mảnh khác nhìn thấy (Mục~\ref{sec:calibration}).
+  \item \emph{Seeded Patches} là tỉ lệ mảnh nhận được viewpoint trong lượt seeding, tức đặt được camera ngay trước mặt. Tỉ lệ này cho biết quanh công trình có nhiều hay ít chỗ trống cho camera, nhưng không đo độ phủ, vì mảnh không có viewpoint riêng vẫn có thể được viewpoint của mảnh khác nhìn thấy (Mục~\ref{sec:calibration}).
 \end{itemize}
 
-FC-Planner tính độ phủ theo một cách khác, trên đám mây điểm đi kèm mỗi cảnh. Để đặt kế hoạch cạnh kết quả công bố (Bảng~\ref{tab:comparison}), báo cáo tính thêm độ phủ theo đúng cách đó, viết lại từ mã nguồn công bố~\cite{fcplanner2024code}.
+FC-Planner tính độ phủ theo một cách khác, trên đám mây điểm đi kèm mỗi cảnh. Để đặt kế hoạch cạnh kết quả công bố (Bảng~\ref{tab:comparison}), độ phủ còn được tính thêm theo đúng cách đó, viết lại từ mã nguồn công bố~\cite{fcplanner2024code}.
 
 \begin{definition}[Coverage FC-method]
 \label{def:fc-method}
@@ -492,17 +470,18 @@ Thời gian xoay thân không được cộng vào Flight Time, vì UAV xoay tro
 
 Hai nhóm chỉ số sau mô tả kế hoạch nhưng không nằm trong hàm mục tiêu của bài toán:
 \begin{itemize}
-  \item \emph{Number of Turns.} Một lần đổi hướng được tính khi góc đổi vượt $60^\circ$, tức góc mà UAV xoay hết 1~s ở tốc độ quay trên. \emph{Heading Turns} đếm trên hướng bay, giữa hai đoạn thẳng liên tiếp của đường bay, kể cả các đoạn của đường vòng. \emph{Yaw Turns} đếm trên góc hướng của camera, giữa hai viewpoint liên tiếp trên tour. \emph{Total Yaw} là tổng góc xoay giữa các viewpoint liên tiếp, mỗi lần theo chiều quay ngắn hơn. Yaw Turns và Total Yaw không tính hai cạnh nối với điểm cất cánh, vì UAV không chụp ở đó.
-  \item \emph{Overlap.} Trong các ô đã phủ, đây là tỉ lệ ô được ít nhất hai viewpoint nhìn thấy. \emph{Viewpoints per Cell} là số viewpoint trung bình nhìn thấy một ô đã phủ. Hai con số này cần cho việc dựng lại mô hình 3D từ ảnh, vì vị trí của một điểm chỉ tính được khi điểm đó xuất hiện trong ít nhất hai ảnh.
+  \item \emph{Number of Turns}: một lần đổi hướng được tính khi góc đổi vượt $60^\circ$, tức góc mà UAV xoay hết 1~s ở tốc độ quay trên. \emph{Heading Turns} đếm trên hướng bay, giữa hai đoạn thẳng liên tiếp của đường bay, kể cả các đoạn của đường vòng. \emph{Yaw Turns} đếm trên góc hướng của camera, giữa hai viewpoint liên tiếp trên tour. \emph{Total Yaw} là tổng góc xoay giữa các viewpoint liên tiếp, mỗi lần theo chiều quay ngắn hơn. Yaw Turns và Total Yaw không tính hai cạnh nối với điểm cất cánh, vì UAV không chụp ở đó.
+  \item \emph{Overlap}: tỉ lệ ô, trong các ô đã phủ, được ít nhất hai viewpoint nhìn thấy, còn \emph{Viewpoints per Cell} là số viewpoint trung bình nhìn thấy một ô đã phủ. Hai con số này cần cho việc dựng lại mô hình 3D từ ảnh, vì vị trí của một điểm chỉ tính được khi điểm đó xuất hiện trong ít nhất hai ảnh.
 \end{itemize}
 
 \subsection{Computation time}
 
 \emph{Computation Time} là thời gian thực để đi từ mô hình voxel tới kế hoạch:
 \begin{itemize}
-  \item Được tính: gom mảnh và dựng lưới thô, một lần cho mỗi mô hình; lấy mẫu, tầm nhìn, set cover, ma trận khoảng cách, tour và sửa cạnh bị chắn. Khi set cover được giải bằng ILP, con số gồm cả greedy dùng làm nghiệm khởi đầu.
-  \item Không được tính: đọc dữ liệu, giải cận LP và tính các chỉ số. Bước chuẩn hóa chạy một lần cho mỗi mô hình và được ghi riêng ở Bảng~\ref{tab:normalisation}.
+  \item \emph{Được tính}: gom mảnh và dựng lưới thô, một lần cho mỗi mô hình; lấy mẫu, tầm nhìn, set cover, ma trận khoảng cách, tour và sửa cạnh bị chắn. Khi set cover được giải bằng ILP, con số gồm cả greedy dùng làm nghiệm khởi đầu.
+  \item \emph{Không được tính}: đọc dữ liệu, giải cận LP và tính các chỉ số.
 \end{itemize}
+Bước chuẩn hóa chạy một lần cho mỗi mô hình và được ghi riêng ở Bảng~\ref{tab:normalisation}.
 
 \subsection{Optimality gap}
 
