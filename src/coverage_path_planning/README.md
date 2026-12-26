@@ -42,36 +42,28 @@ Relative paths in the YAML files start at this package folder. The point cloud F
 
 ## Dependencies
 
+The [README at the root of the repository](../../README.md) installs everything below with one command, `bash quick_start.sh`, and lists the same steps by hand.
+
 - Ubuntu 24.04, ROS 2 Jazzy: `rclcpp`, `tf2_ros`, `std_msgs`, `sensor_msgs`, `geometry_msgs`, `visualization_msgs`, `pluginlib`, `ament_cmake_gtest`, and RViz 2 with its libraries `rviz_common`, `rviz_rendering` and `rviz_ogre_vendor`. All of them come with `ros-jazzy-desktop`.
-- apt packages below. OpenMP comes with GCC.
+- PCL, Eigen, yaml-cpp and Open MPI from the Ubuntu packages. OpenMP comes with GCC.
 - FC-Planner in `src/_fc-planner_`. It supplies the LKH source, the meshes of the three benchmark models, and the clouds that FC-Planner scores itself on. The results use commit `880c202` of 2026-06-16.
 - HiGHS v1.16.1, for the ILP, the LP bound and DFJ, and LKH, the Helsgaun heuristic. Both are built into `third_party/` by `scripts/install_deps.sh`. LKH is built from the copy that ships with FC-Planner, so clone FC-Planner first.
 - Four headers of GCOPTER (MIT licence), for the trajectory of the extension: the MINCO spline, its polynomial pieces and the L-BFGS solver. `scripts/install_deps.sh` fetches them at commit `e0444f6` of 2023-06-06 into `third_party/gcopter/`.
-- Python 3 with `numpy`, `scipy`, `matplotlib` and `pillow` for `bench_stats.py`, and `open3d` for the normalisation scripts.
-
-```bash
-git clone https://github.com/ThienNguyen15/Coverage_Path_planning.git ~/Coverage_Path_Planning
-cd ~/Coverage_Path_Planning                                    # workspace root
-sudo apt install libpcl-dev libeigen3-dev libyaml-cpp-dev libopenmpi-dev python3-venv
-git clone https://github.com/HKUST-Aerial-Robotics/FC-Planner.git src/_fc-planner_
-git -C src/_fc-planner_ checkout 880c202ab3e4d472964bdc68405c45754b7ee5be
-python3 -m venv --system-site-packages ~/.venvs/coverage
-~/.venvs/coverage/bin/pip install numpy scipy matplotlib pillow open3d
-```
+- Python 3 with `numpy`, `scipy`, `matplotlib` and `pillow` for `bench_stats.py`, in the versions of `requirements.txt` at the root of the repository, and `open3d` for the normalisation scripts.
 
 ## Build and test
 
+After a change in the code, build and test again:
+
 ```bash
-cd ~/Coverage_Path_Planning
+cd ~/Coverage_Path_Planning                                    # workspace root
 source /opt/ros/jazzy/setup.bash
-bash src/coverage_path_planning/scripts/install_deps.sh        # once
 colcon build --packages-select coverage_path_planning          # Release by default
-source install/setup.bash
 colcon test --packages-select coverage_path_planning
-colcon test-result --verbose
+colcon test-result --test-result-base build/coverage_path_planning --verbose
 ```
 
-The unit tests check the following:
+The summary counts 80 tests, the 71 test cases and the 9 programs that hold them. The unit tests check the following:
 
 - the camera model and the DDA occlusion test;
 - the four visibility conditions on a wall, and the visibility matrix against single pair tests;
@@ -98,6 +90,7 @@ The normalised clouds are already in `fc_planner_models/`, so this step is only 
 Pipe is hollow and a piece of its wall is missing in the mesh of FC-Planner, so its inside can be seen from the outside. Two settings keep it out of the task, as FC-Planner does: script 4 leaves out the cells that face the inside, and `path_clearance: 2.0` in `config/pipe.yaml` closes the hole for the UAV. The narrow gaps between two flanges stay in the target, they are open to the outside.
 
 ```bash
+~/.venvs/coverage/bin/pip install open3d==0.19.0               # once
 cd src/coverage_path_planning/point_clouds_models
 PY=~/.venvs/coverage/bin/python3
 $PY 1_prepare_target.py      --meshes pipe christ MBS          # visible surface, outward normals
