@@ -84,11 +84,11 @@ bash src/report/compile_report_latex.sh
 
 The benchmarks take about 4 hours 25 minutes on the machine of the report (Intel Core i7-14700HX). The last line of `run_benchmarks.log` counts the failures, it should read `done, 0 failed`. The CSV files are written to `src/coverage_path_planning/results/`.
 
-`bench_stats.py` replaces the tables and figures in `src/report/`, so run it after all benchmarks are done. To try the whole chain in a few minutes, run one seed of two experiments and write everything to another folder:
+`bench_stats.py` replaces the tables and figures in `src/report/`, so run it after all benchmarks are done. To try the whole chain in about 3 minutes, run two experiments on one model with two seeds and write everything to another folder. Cells of the tables that need the other experiments stay empty:
 
 ```bash
 OUT="$PWD/build/short_run"
-ONLY="main enhance" RUNS_MAIN=1 RUNS_ENHANCE=1 OUT="$OUT" \
+MODELS=christ ONLY="main enhance" RUNS_MAIN=2 RUNS_ENHANCE=2 OUT="$OUT" \
     bash src/coverage_path_planning/scripts/run_benchmarks.sh
 ~/.venvs/coverage/bin/python3 src/coverage_path_planning/scripts/bench_stats.py \
     --results "$OUT" --tex "$OUT/tables" --figures "$OUT/figures"
@@ -97,6 +97,8 @@ ONLY="main enhance" RUNS_MAIN=1 RUNS_ENHANCE=1 OUT="$OUT" \
 The [README of the planner](src/coverage_path_planning/README.md#every-experiment-of-the-report) lists the experiments and how to run only some of them.
 
 ## The steps of quick_start.sh by hand
+
+Clone the repository as in the quick start, then run:
 
 ```bash
 # ROS 2 Jazzy package repository, as in the ROS 2 installation guide
