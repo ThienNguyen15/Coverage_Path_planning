@@ -6,8 +6,10 @@
 
 Phụ lục này liệt kê các lệnh tái lập mọi kết quả của báo cáo, theo đúng thứ tự chạy, từ một máy Ubuntu~24.04 sạch tới tệp PDF của báo cáo. Tài liệu của đồ án được lưu tại:
 \begin{itemize}
-  \item \emph{GitHub}: \url{https://github.com/ThienNguyen15/Coverage_Path_planning}, gồm toàn bộ mã nguồn, script benchmark và mã LaTeX của báo cáo.
-  \item \emph{Video thuyết trình}: \url{https://drive.google.com/file/d/161ZgLLUHCQ4q9mHbyJ0eq_rzP3AZ0tGZ/view?usp=sharing}.
+  \item \emph{GitHub}: toàn bộ mã nguồn, script benchmark, mã LaTeX của báo cáo và slide.\\
+    {\small\url{https://github.com/ThienNguyen15/Coverage_Path_planning}}
+  \item \emph{Google Drive}: video thuyết trình của nhóm.\\
+    {\small\url{https://drive.google.com/file/d/161ZgLLUHCQ4q9mHbyJ0eq_rzP3AZ0tGZ/view}}
 \end{itemize}
 
 Cùng các lệnh này có trong tệp \texttt{README.md} của package \texttt{coverage\_path\_planning}. Trừ khi ghi khác, mọi lệnh chạy từ thư mục gốc của workspace, tức thư mục chứa \texttt{src/}.
@@ -267,7 +269,8 @@ Script \texttt{bench\_stats.py} đọc \nolinkurl{results/}, ghi các bảng LaT
 \begin{lstlisting}[style=shell]
 PY=~/.venvs/coverage/bin/python3   # python3 with system-wide packages
 $PY src/coverage_path_planning/scripts/bench_stats.py
-bash src/report/compile_report_latex.sh   # Advanced-Algorithms.pdf
+# Writes src/report/CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.pdf
+bash src/report/compile_report_latex.sh
 \end{lstlisting}
 
 \section{Display in RViz}
