@@ -216,7 +216,7 @@ Các chứng minh dưới đây quy dẫn từ hai bài toán NP-complete~\cite{
 Dạng quyết định của set cover, ``cho hệ tập $\{T_1, \dots, T_N\}$ trên tập phần tử $\mathcal{U}$ và số nguyên $K$, có $K$ tập phủ $\mathcal{U}$ hay không'', là NP-complete.
 \end{theorem}
 \begin{proof}
-Bài toán thuộc NP, vì với chứng chỉ là họ chỉ số $X$, việc kiểm tra $|X| \le K$ và kiểm tra mọi phần tử thuộc một $T_j$ với $j \in X$ mất thời gian tuyến tính. Để chứng minh tính NP-khó, ta quy dẫn từ Vertex Cover. Cho đồ thị $G = (U, E)$ và $K$, đặt $\mathcal{U} = E$ và với mỗi đỉnh $u$ một tập $T_u = \{e \in E : u \in e\}$; phép dựng mất $O(|U| + |E|)$, và Hình~\ref{fig:reductions}a cho một ví dụ.
+Bài toán thuộc NP, vì với chứng chỉ là họ chỉ số $X$, việc kiểm tra $|X| \le K$ và kiểm tra mọi phần tử thuộc một $T_j$ với $j \in X$ mất thời gian tuyến tính. Để chứng minh bài toán là NP-hard, ta quy dẫn từ Vertex Cover. Cho đồ thị $G = (U, E)$ và $K$, đặt $\mathcal{U} = E$ và với mỗi đỉnh $u$ một tập $T_u = \{e \in E : u \in e\}$; phép dựng mất $O(|U| + |E|)$, và Hình~\ref{fig:reductions}a cho một ví dụ.
 
 Nếu $X$ là vertex cover với $|X| = K$ thì mỗi cạnh $e = uw$ có một đầu mút, chẳng hạn $u$, thuộc $X$, và $e \in T_u$; vậy $\{T_u : u \in X\}$ là $K$ tập phủ $E$. Ngược lại, nếu $\{T_u : u \in X\}$ với $|X| = K$ phủ $E$ thì mỗi cạnh có một đầu mút thuộc $X$, tức $X$ là vertex cover gồm $K$ đỉnh.
 \end{proof}

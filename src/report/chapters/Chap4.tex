@@ -268,7 +268,7 @@ Gọi $\mathcal{T}$ là cây khung nhỏ nhất và $O$ là tập đỉnh bậc 
 Trước hết ta chặn trọng số của $M$. Shortcutting tour tối ưu lên $O$ được một chu trình qua $O$ dài không quá $\OPT_{\mathrm{TSP}}$, gồm $|O|$ cạnh. Lấy xen kẽ các cạnh của chu trình này được hai ghép cặp hoàn hảo $M_1, M_2$ với $w(M_1) + w(M_2) \le \OPT_{\mathrm{TSP}}$, nên $w(M) \le \frac12\,\OPT_{\mathrm{TSP}}$. Trong $\mathcal{T} \cup M$, mỗi đỉnh của $O$ nhận thêm đúng một cạnh và các đỉnh khác giữ nguyên bậc, nên mọi đỉnh có bậc chẵn; đa đồ thị này liên thông vì chứa $\mathcal{T}$, do đó có chu trình Euler. Chu trình Euler dài $w(\mathcal{T}) + w(M) \le \frac32\,\OPT_{\mathrm{TSP}}$ theo Bổ đề~\ref{lem:mst}, và shortcutting không làm tour dài thêm.
 \end{proof}
 
-Thuật toán Christofides cần ghép cặp hoàn hảo trọng số nhỏ nhất trên đồ thị tổng quát. Trong đồ án, định lý này chỉ được dùng làm cận tham chiếu lý thuyết và không được cài đặt; mốc thực nghiệm của pha 2 là LKH, nghiệm tối ưu của DFJ và cận dưới MST.
+Thuật toán Christofides cần ghép cặp hoàn hảo trọng số nhỏ nhất trên đồ thị tổng quát. Trong đồ án, hệ số này chỉ được dùng làm cận tham chiếu lý thuyết, còn thuật toán không được cài đặt; mốc thực nghiệm của pha 2 là LKH, nghiệm tối ưu của DFJ và cận dưới MST.
 
 \begin{lemma}
 \label{lem:nn-separation}
