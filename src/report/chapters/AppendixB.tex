@@ -1,0 +1,28 @@
+% =============================================================================
+% APPENDIX B: USE OF AI TOOLS
+% Section 5.4 of the assignment: the tool, the scope of its use, and what the
+% team checked.
+% =============================================================================
+
+Theo Mục 5.4 của đề bài, nhóm khai báo công cụ AI đã dùng và phạm vi sử dụng trong Bảng~\ref{tab:ai-use}. Nhóm chịu trách nhiệm về toàn bộ nội dung đã nộp:
+\begin{itemize}
+  \item Mọi chứng minh được đối chiếu với tài liệu gốc được trích dẫn.
+  \item Mọi số liệu do mã nguồn của nhóm tạo ra trên máy ghi ở Bảng~\ref{tab:machine}, và mọi bảng kết quả được sinh tự động từ dữ liệu benchmark.
+  \item Mọi thành viên đọc lại, hiểu và giải thích được phần mã nguồn, chứng minh và phân tích độ phức tạp do mình phụ trách.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Công cụ AI Claude Code và phạm vi sử dụng}
+\label{tab:ai-use}
+\begin{gridtable}{|C{2.6cm}|Z|}
+\gridhead{\colhead{Category} & \colhead{Scope of Use}}
+\gridblock{
+Kiểm chứng mô hình & Viết và kiểm thử các script chuẩn hóa và kiểm chứng mô hình trong \textit{point\_clouds\_models/} theo thiết kế của nhóm \\ \hline
+Benchmark & Viết các unit test, script chạy benchmark và script thống kê sinh bảng, hình theo quy ước mã nguồn của nhóm \\ \hline
+Hiển thị RViz & Viết node \textit{coverage\_viz\_node}, bảng vận tốc \textit{flight\_hud\_display}, khung nhìn bám theo UAV và các unit test của chúng \\ \hline
+Báo cáo & Viết các chương và slide từ kế hoạch, ghi chú và số liệu của nhóm; vẽ hình minh họa; định dạng LaTeX theo mẫu báo cáo của trường \\ \hline
+Tra cứu & Tìm tài liệu, đọc và tóm tắt các bài báo được trích dẫn; đối chiếu dữ liệu thư mục (tác giả, năm, trang, DOI) với cơ sở dữ liệu Crossref \\ \hline
+}
+\end{gridtable}
+\end{table}

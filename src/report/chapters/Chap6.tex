@@ -1,0 +1,657 @@
+% =============================================================================
+% CHAPTER 6: EXTENSIONS
+% Rubric "Extensions / improvements" (bonus): viewpoints and their order searched
+% together on a model of the flight time, the exact optimum of small instances,
+% a smooth trajectory, experiments on the seeds of Chapter 5, and the plans for
+% a fixed camera on the simulated buildings.
+% =============================================================================
+
+Đề bài gợi ý hai hướng mở rộng cho Chủ đề~7: tái hiện một phần FC-Planner, hoặc dùng metaheuristic như ACO và thuật toán di truyền cho bài toán gộp chọn viewpoint và tour. Chương này đi theo hướng thứ hai. Tập viewpoint và thứ tự bay được tìm cùng lúc bằng simulated annealing, với hàm mục tiêu là thời gian bay có tính cả góc đổi hướng và thời gian quay camera. Sau đó, đường bay gấp khúc được thay bằng một quỹ đạo trơn, nhờ đó UAV chụp ảnh trong lúc bay thay vì dừng ở từng viewpoint.
+
+\section{Motivation and Overview}
+\label{sec:enhance-overview}
+
+Kế hoạch của phương pháp đề xuất gồm tập viewpoint của greedy, tour của LKH và một lần dừng hẳn ở mỗi viewpoint. Từ đây, kế hoạch này được gọi là \emph{kế hoạch cơ sở}, ghi là Basic trong bảng và hình. Số liệu của Chương~\ref{chap:experiments} cho thấy chuyến bay của kế hoạch này dài hơn mức cần thiết vì hai lý do:
+\begin{itemize}
+  \item \emph{Viewpoint được chọn khi chưa biết tour}: pha 1 chỉ cố dùng ít viewpoint, kể cả khi tập được chọn buộc UAV bay xa hơn. Trên các vùng con đủ nhỏ để giải tối ưu, đường bay của cách làm hai pha dài hơn đường bay ngắn nhất có thể 4--7\,\% theo median, và tới 51\,\% ở vùng con xấu nhất, dù mỗi pha đều được giải tối ưu (Bảng~\ref{tab:two-phase}, cột $\lambda = 0$).
+  \item \emph{UAV dừng hẳn ở mỗi viewpoint}: hai viewpoint liên tiếp chỉ cách nhau trung bình 4--5~m, trong khi UAV đã cần 4~m để tăng tốc từ 0 lên $v_{\max} = 2$~m/s rồi giảm về 0, nên UAV gần như luôn đang tăng tốc hoặc giảm tốc. Trên Pipe, đường bay \num{2317}~m chỉ mất \num{1158}~s nếu bay đều ở $v_{\max}$, nhưng kế hoạch cần tới \num{2199}~s (Bảng~\ref{tab:comparison}); như vậy, gần một nửa thời gian bay mất cho các lần dừng. Christ và MBS cũng cho tỉ lệ gần như thế.
+\end{itemize}
+
+Hai lý do này liên quan với nhau. Khi UAV không phải dừng, một viewpoint nằm gần thẳng hàng với đường bay hầu như không tốn thời gian, còn một viewpoint buộc UAV quay ngược lại tốn đúng bằng một lần dừng. Do đó, góc đổi hướng phải có trong chi phí ngay khi chọn viewpoint; làm trơn một tour đã chốt thì không đổi được tập viewpoint nữa.
+
+Phần mở rộng thêm ba bước giữa bước 5 và bước 6 của phương pháp đề xuất, xuất phát từ kế hoạch cơ sở (Hình~\ref{fig:enhance-pipeline}):
+\begin{itemize}
+  \item \emph{Bước 5a, độ phủ mịn}: các ô bề mặt được gom thành mảnh cạnh \num{0.5}~m, và quy tắc tầm nhìn cho biết mỗi viewpoint lấy mẫu nhìn thấy những mảnh mịn nào; nhờ đó, độ phủ của một kế hoạch được cập nhật ngay trong lúc tìm kiếm (Mục~\ref{sec:flight-model}).
+  \item \emph{Bước 5b, tìm kiếm gộp}: simulated annealing được dùng để thêm, bỏ viewpoint và đổi thứ tự bay cùng lúc nhằm giảm một hàm mục tiêu chung, trong khi mọi mảnh vẫn được phủ (Mục~\ref{sec:joint-search}).
+  \item \emph{Bước 5c, quỹ đạo}: với tập viewpoint và thứ tự đã chốt, một đường cong MINCO trơn, đi đúng qua mọi viewpoint, được tối ưu theo thời gian dưới các giới hạn về vận tốc, gia tốc, tốc độ quay camera và khoảng cách tới công trình (Mục~\ref{sec:trajectory}).
+\end{itemize}
+
+Ba bước này cho hai kế hoạch gộp, khác nhau ở chỗ UAV có dừng khi chụp hay không:
+\begin{itemize}
+  \item \emph{Joint, without MINCO}: gồm bước 5a và 5b, rồi được bay như kế hoạch cơ sở: theo đoạn thẳng và dừng ở mỗi viewpoint. Mỗi viewpoint tốn một lần dừng, nên hàm mục tiêu cân bằng độ dài đường bay với số viewpoint, như chi phí $L + \lambda |S|$ của bài toán gộp ở Chương~\ref{chap:problem}.
+  \item \emph{Joint, with MINCO (Enhance)}: gồm cả ba bước. UAV chụp trong lúc bay, nên một viewpoint chỉ tốn phần thời gian để đổi hướng, và UAV giữ được vận tốc gần giới hạn trên một đường bay trơn.
+\end{itemize}
+
+Cả hai kế hoạch giảm tổng chi phí của chuyến bay, không giảm riêng số viewpoint hay riêng độ dài đường bay. Dùng thêm viewpoint vẫn có lợi khi nhờ đó đường bay ngắn đi đủ nhiều, và một đường bay dài hơn vẫn có lợi khi bớt được đủ viewpoint hoặc khi UAV bay được nhanh hơn trên đó.
+
+Bảng~\ref{tab:enhance-methods} đặt hai kế hoạch gộp cạnh kế hoạch cơ sở và FC-Planner. FC-Planner cũng bay liên tục qua các viewpoint, nhưng chọn viewpoint trước khi có tour. Chi phí của thứ tự bay trong mã nguồn của nó là giá trị lớn hơn giữa thời gian bay và thời gian quay camera, không có góc đổi hướng bay~\cite{fcplanner2024code}.
+
+Mô hình thời gian bay, tìm kiếm gộp, lời giải chính xác trên instance nhỏ, hàm mục tiêu của quỹ đạo cùng gradient và các phép kiểm tra quỹ đạo đều được tự cài đặt. Hai thành phần lấy từ mã nguồn mở GCOPTER~\cite{gcopter2023code}: phần giải đường cong MINCO~\cite{wang2022minco} và bộ giải L-BFGS~\cite{liu1989limited}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_enhance_pipeline.pdf}
+\caption[Ba bước thêm và hai kế hoạch gộp]{Ba bước thêm, đặt giữa bước 5 và bước 6 của phương pháp đề xuất, và hai kế hoạch gộp mà chúng cho. Bước 5b đổi tập viewpoint và thứ tự bay cùng lúc; bước 5c giữ cố định cả hai, chỉ đổi đường bay và vận tốc}
+\label{fig:enhance-pipeline}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Hai kế hoạch gộp đặt cạnh kế hoạch cơ sở và FC-Planner}
+\label{tab:enhance-methods}
+\begin{gridtable}{|C{1.9cm}|Z|Z|Z|Z|}
+\gridhead{\colhead{Decision} & \colhead{FC-Planner} & \colhead{Basic} & \colhead{Joint,\linebreak without MINCO} & \colhead{Joint,\linebreak with MINCO\linebreak (Enhance)}}
+\gridblock{
+Chọn viewpoint & Theo tia từ skeleton, thu gọn bằng heuristic, trước khi có tour & Set cover trên tập viewpoint lấy mẫu, trước khi có tour & Cùng lúc với tour, trên cùng tập viewpoint lấy mẫu & Cùng lúc với tour, trên cùng tập viewpoint lấy mẫu \\ \hline
+Thứ tự bay & ATSP giữa các vùng, TSP trong từng vùng, tinh chỉnh bằng 2-opt & TSP giải bằng LKH & Cùng lúc với tập viewpoint, bằng simulated annealing & Cùng lúc với tập viewpoint, bằng simulated annealing \\ \hline
+Chi phí được tối ưu & Thời gian bay hoặc thời gian quay camera của tour & Số viewpoint trước, độ dài Euclid của tour sau & Thời gian bay với một lần dừng ở mỗi viewpoint, cùng độ phủ & Thời gian bay với góc đổi hướng ở mỗi viewpoint, cùng độ phủ \\ \hline
+Vận tốc khi chụp & Không giới hạn riêng & Bằng 0 & Bằng 0 & Không quá $v_{\text{photo}}$ \\ \hline
+Đường bay & Quỹ đạo MINCO trong hành lang bay & Đoạn thẳng, sửa bằng A* khi bị chắn & Đoạn thẳng, sửa bằng A* khi bị chắn & Quỹ đạo MINCO giữ khoảng cách tới công trình \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+\section{Flight Time Model}
+\label{sec:flight-model}
+
+Tìm kiếm gộp phải so sánh hàng triệu kế hoạch, nên không thể tối ưu một quỹ đạo cho từng kế hoạch. Mục này xây dựng một mô hình thời gian bay chỉ cần vị trí và góc nhìn của các viewpoint liên tiếp trên tour.
+
+\subsection{Definition}
+
+Cho kế hoạch $(S, \pi)$ với $k = |S| + 1$ đỉnh. Đặt $w_0 = w_k = v_0$ và $w_j = v_{\pi(j)}$ với $1 \le j \le k-1$. Chặng $j$ là đoạn thẳng nối $w_j$ với $w_{j+1}$, dài $s_j$, với $0 \le j \le k-1$. Hai góc sau quyết định thời gian mất thêm:
+\begin{itemize}
+  \item \emph{Góc đổi hướng} $\chi_j \in [0, \pi]$ tại viewpoint $w_j$ là góc giữa hướng bay tới $w_j$ và hướng bay đi khỏi $w_j$. Bay thẳng qua có $\chi_j = 0$, quay ngược lại có $\chi_j = \pi$.
+  \item \emph{Góc quay camera} trên chặng $j$ giữa hai viewpoint là $\nu_j = \max(|\Delta\psi_j|, |\Delta\varphi_j|)$, với $\Delta\psi_j$ là chênh lệch góc hướng theo chiều quay ngắn hơn và $\Delta\varphi_j$ là chênh lệch góc ngẩng. Thân UAV và gimbal quay đồng thời, nên góc lớn hơn quyết định thời gian. Hai chặng nối với $v_0$ có $\nu_j = 0$, vì UAV không chụp ở đó.
+\end{itemize}
+
+\begin{definition}[Mô hình thời gian bay]
+\label{def:flight-time}
+Cho tốc độ quay camera tối đa $\omega_{\max}$ và vận tốc tối đa khi chụp $v_{\text{photo}} \in [0, v_{\max}]$. Thời gian bay của kế hoạch $(S, \pi)$ theo mô hình là
+\begin{equation}
+\label{eq:enhance-time}
+  T_{\text{flight}}(S, \pi) = \sum_{j=0}^{k-1} t_j + \frac{v_{\max}}{a_{\max}} \Big( 1 + \sum_{j=1}^{k-1} \sigma_j \Big),
+\end{equation}
+trong đó thời gian của chặng $j$ và phần dừng tại viewpoint $w_j$ là
+\begin{equation}
+\label{eq:leg-corner}
+  t_j = \max\Big( \frac{s_j}{v_{\max}},\ \frac{15}{8} \cdot \frac{\nu_j}{\omega_{\max}} \Big), \qquad
+  \sigma_j = \max\Big( \sin^2 \frac{\chi_j}{2},\ \Big(1 - \frac{v_{\text{photo}}}{v_{\max}}\Big)^{2} \Big).
+\end{equation}
+
+Khi chặng $j$ giữa hai viewpoint không nằm trọn trong các ô trống nối được với $v_0$ của lưới thô (Mục~\ref{sec:distance}), $t_j$ cộng thêm 5~s cho đường vòng. Với hai chặng nối với $v_0$, vốn có thể bắt đầu sát mặt đất, 5~s chỉ được cộng khi chặng bị chắn.
+\end{definition}
+
+Các số hạng của mô hình có nguồn gốc như sau:
+\begin{itemize}
+  \item \emph{Cất cánh và hạ cánh}: số 1 trong ngoặc của~\eqref{eq:enhance-time} ứng với một lần dừng ở $v_0$. Tăng từ 0 lên $v_{\max}$ khi cất cánh và giảm về 0 khi hạ cánh, mỗi lần chậm hơn $v_{\max}/(2a_{\max})$ so với bay cùng quãng đường ở $v_{\max}$.
+  \item \emph{Quay camera}: trên một chặng, phần góc đã quay là đa thức $10u^3 - 15u^4 + 6u^5$ của phần thời gian đã bay $u \in [0, 1]$. Tốc độ và gia tốc quay bằng 0 ở hai đầu chặng, nên camera không quay đúng lúc chụp. Tốc độ lớn nhất, đạt ở $u = \frac12$, gấp $15/8$ lần tốc độ trung bình, nên quay góc $\nu_j$ mà không vượt $\omega_{\max}$ cần ít nhất $\frac{15}{8}\nu_j/\omega_{\max}$.
+  \item \emph{Phần dừng}: đại lượng $\sigma_j \in [0, 1]$ cho biết UAV mất bao nhiêu phần của một lần dừng hẳn tại $w_j$; hai vế của nó ứng với việc đổi hướng và việc giảm tốc để chụp, theo Mệnh đề~\ref{prop:corner}.
+\end{itemize}
+
+\subsection{Cost of a turn and of a slow photo}
+
+Quanh một viewpoint, thời gian mất của một chuyển động được hiểu là phần chênh giữa thời gian của nó và thời gian bay ở $v_{\max}$ đúng quãng đường mà nó tiến được dọc theo hai chặng.
+
+\begin{proposition}[Thời gian mất tại một viewpoint]
+\label{prop:corner}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Với góc đổi hướng $\chi$, có một chuyển động đi đúng qua viewpoint, chuyển từ vận tốc $v_{\max}$ theo hướng của chặng tới sang vận tốc $v_{\max}$ theo hướng của chặng đi, với vận tốc không quá $v_{\max}$ và gia tốc không quá $a_{\max}$. Chuyển động này mất $\frac{v_{\max}}{a_{\max}} \sin^3 \frac{\chi}{2}$ và kết thúc ở vị trí lệch khỏi chặng đi một khoảng $\frac{v_{\max}^2}{4a_{\max}} \sin\frac{\chi}{2} \sin\chi$.
+  \item Trên một đường thẳng, giảm từ $v_{\max}$ xuống $v_{\text{photo}}$ rồi tăng lại $v_{\max}$ với gia tốc $a_{\max}$ mất $\frac{v_{\max}}{a_{\max}} \big(1 - v_{\text{photo}}/v_{\max}\big)^2$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Viết gọn $v = v_{\max}$, $a = a_{\max}$ và $s = \sin\frac{\chi}{2}$. Gọi $\mathbf{u}_1$, $\mathbf{u}_2$ là vectơ đơn vị theo hướng của chặng tới và chặng đi, và lấy viewpoint làm gốc tọa độ. Khi $\chi = 0$, bay thẳng qua ở vận tốc $v$ và không mất thời gian; ta xét $\chi > 0$.
+
+Để chứng minh (a), ta dựng chuyển động một cách tường minh. Ta có $\lVert \mathbf{u}_2 - \mathbf{u}_1 \rVert = 2s$. Đặt $\mathbf{e} = (\mathbf{u}_2 - \mathbf{u}_1)/(2s)$, $h = vs/a$ và
+\[
+  \mathbf{p}(t) = \frac{v}{2}\,(\mathbf{u}_1 + \mathbf{u}_2)\, t + \frac{a}{2}\, \mathbf{e}\, t^2, \qquad t \in [-h, h].
+\]
+Gia tốc là $a\,\mathbf{e}$, có độ lớn $a$, và $\mathbf{p}(0)$ là viewpoint. Vì $ah\,\mathbf{e} = \frac{v}{2}(\mathbf{u}_2 - \mathbf{u}_1)$, vận tốc là $v\mathbf{u}_1$ tại $t = -h$ và $v\mathbf{u}_2$ tại $t = h$. Vận tốc là hàm affine của $t$, nên luôn là một tổ hợp lồi của $v\mathbf{u}_1$ và $v\mathbf{u}_2$, và do đó có độ lớn không quá $v$.
+
+Tiếp theo ta tính thời gian mất. Vị trí cuối là $\mathbf{p}(h) = \frac{vh}{4}(\mathbf{u}_1 + 3\mathbf{u}_2)$. Hình chiếu của nó lên $\mathbf{u}_2$ là $\frac{vh}{4}(\cos\chi + 3) = vh\big(1 - \frac{s^2}{2}\big)$, ngắn hơn quãng đường $vh$ của nửa sau một đoạn $vh s^2/2$. Theo tính đối xứng, nửa đầu cũng ngắn hơn chừng đó, nên tổng thời gian mất là $hs^2 = \frac{v}{a}s^3$. Thành phần của $\mathbf{p}(h)$ vuông góc với $\mathbf{u}_2$ dài $\frac{vh}{4} \sin\chi = \frac{v^2}{4a}\, s \sin\chi$, chính là độ lệch cần tìm.
+
+Đối với (b), đặt $u = v_{\text{photo}}$. Giảm từ $v$ xuống $u$ mất $(v-u)/a$ trên quãng đường $(v^2 - u^2)/(2a)$, mà ở vận tốc $v$ chỉ mất $(v^2 - u^2)/(2av)$. Hiệu hai thời gian là $(v-u)^2/(2av)$. Tăng tốc trở lại cũng mất chừng đó, nên tổng là $(v-u)^2/(av) = \frac{v}{a}\big(1 - \frac{u}{v}\big)^2$.
+\end{proof}
+
+Cách chọn $\sigma_j$ trong~\eqref{eq:leg-corner} dựa trên Mệnh đề~\ref{prop:corner} (Hình~\ref{fig:corner-cost}):
+\begin{itemize}
+  \item \emph{Dùng $\sin^2$ thay cho $\sin^3$}: vì $\sin\frac{\chi}{2} \le 1$, giá trị $\sin^2\frac{\chi}{2}$ không nhỏ hơn phần dừng của chuyển động ở ý (a), và phần chênh giữa hai giá trị dành cho việc UAV phải trở lại đúng chặng đi sau khi bay lệch, tối đa \num{0.77}~m với $v_{\max}$ và $a_{\max}$ của Bảng~\ref{tab:params}. Giá trị này cũng có chi phí tính thấp, vì $\sin^2\frac{\chi}{2} = \frac12(1 - \cos\chi)$ chỉ cần một tích vô hướng.
+  \item \emph{Lấy giá trị lớn hơn của hai vế}: UAV giảm tốc để đổi hướng và để chụp quanh cùng một viewpoint, nên hai lần giảm tốc này chồng lên nhau chứ không cộng dồn.
+  \item \emph{Mức gần đúng}: trên chặng dài, độ lệch được bù dần và gần như không tốn thêm thời gian; trên chặng ngắn, hai lần đổi hướng liên tiếp ảnh hưởng tới nhau và mô hình chỉ còn là xấp xỉ. Dù vậy, trên 90 chuyến bay của \textit{Joint, with MINCO (Enhance)} ở Mục~\ref{sec:enhance-experiments}, thời gian theo mô hình lệch chưa tới 2\,\% so với thời gian của quỹ đạo tìm được ở bước 5c.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_corner_cost.pdf}
+\caption[Thời gian mất khi đổi hướng và khi chụp chậm]{Thời gian mất tại một viewpoint với $v_{\max} = 2$~m/s và $a_{\max} = 1$~m/s$^2$. (a) Chuyển động của Mệnh đề~\ref{prop:corner} với $\chi_j = 90^\circ$: UAV đi đúng qua $w_j$ sau \num{1.41}~s, và lệch khỏi mỗi chặng \num{0.71}~m ở hai đầu của chuyển động. (b) Phần của một lần dừng hẳn theo góc đổi hướng, theo mô hình và theo chuyển động ở (a). (c) Vận tốc quanh một lần chụp trên chặng thẳng: chụp ở 1~m/s chỉ mất \num{0.25} lần dừng}
+\label{fig:corner-cost}
+\end{figure}
+
+\subsection{Relation to the joint problem}
+
+\begin{proposition}[Quan hệ với bài toán gộp của Chương~\ref{chap:problem}]
+\label{prop:contains-joint}
+Đặt $\lambda = v_{\max}^2/a_{\max}$. Khi $v_{\text{photo}} = 0$, không chặng nào phải bay vòng và thời gian quay camera không quyết định chặng nào:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item $T_{\text{flight}}(S, \pi) = \big(L(\pi) + \lambda\,(|S| + 1)\big)/v_{\max}$, nên tìm $(S, \pi)$ có $T_{\text{flight}}$ nhỏ nhất chính là Bài toán~\ref{prob:joint} với $\lambda$ này.
+  \item Flight Time của Mục~\ref{sec:metrics} không lớn hơn $T_{\text{flight}}$, và bằng $T_{\text{flight}}$ khi và chỉ khi mọi chặng dài ít nhất $v_{\max}^2/a_{\max}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Khi $v_{\text{photo}} = 0$, mọi $\sigma_j = 1$, nên $T_{\text{flight}} = L(\pi)/v_{\max} + (|S| + 1)\, v_{\max}/a_{\max}$. Đưa $1/v_{\max}$ ra ngoài được công thức ở (a), trong đó $\lambda/v_{\max}$ là hằng số không phụ thuộc $(S, \pi)$. Đối với (b), Flight Time là tổng của $t(s_j)$ trong~\eqref{eq:flight-time}, còn $T_{\text{flight}}$ là tổng của $s_j/v_{\max} + v_{\max}/a_{\max}$. Hai số hạng bằng nhau khi $s_j \ge v_{\max}^2/a_{\max}$. Khi $s_j < v_{\max}^2/a_{\max}$, bất đẳng thức giữa trung bình cộng và trung bình nhân cho $t(s_j) = 2\sqrt{s_j/a_{\max}} < s_j/v_{\max} + v_{\max}/a_{\max}$, vì hai số hạng ở vế phải khác nhau.
+\end{proof}
+
+Như vậy, mô hình mới chứa bài toán gộp như một trường hợp riêng, với $\lambda = 4$~m cho các giới hạn bay của Bảng~\ref{tab:params}. Hai kế hoạch gộp ứng với hai giá trị của $v_{\text{photo}}$:
+\begin{itemize}
+  \item \emph{Joint, without MINCO}: UAV dừng để chụp, nên $v_{\text{photo}} = 0$ và mỗi viewpoint tốn trọn một lần dừng, bằng thời gian bay 4~m; dùng thêm một viewpoint chỉ làm thời gian bay giảm khi đường bay ngắn đi hơn 4~m.
+  \item \emph{Joint, with MINCO (Enhance)}: UAV chụp trong lúc bay với $v_{\text{photo}} = v_{\max}$, nên một viewpoint chỉ tốn phần thời gian để đổi hướng. Một viewpoint nằm trên một chặng thẳng có $\sigma_j = 0$ và không tốn thời gian nào, nên số viewpoint có thể tăng trong khi thời gian bay giảm.
+\end{itemize}
+
+Hình~\ref{fig:flight-cost} cho thấy khác biệt này trên hai tập phủ của Hình~\ref{fig:tradeoff}, tập $A$ có hai viewpoint và tập $B$ có ba. Khi chuyển từ dừng ở mỗi viewpoint sang chụp trong lúc bay, thời gian bay của tập $A$ chỉ giảm từ \num{31.6} xuống \num{30.0}~s, còn của tập $B$ giảm từ \num{29.9} xuống \num{26.1}~s. Tập $B$ lợi hơn dù có nhiều viewpoint hơn, vì viewpoint ở giữa của nó nằm trên một đường thẳng, còn cả hai viewpoint của tập $A$ đều là chỗ đổi hướng.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_flight_cost.pdf}
+\caption[Thời gian bay của hai tập phủ khi chụp trong lúc bay]{Hai tập phủ của Hình~\ref{fig:tradeoff} với chi phí là thời gian bay. (a) và (b) Tour của hai tập, số ở mỗi viewpoint là phần dừng $\sigma_j$. (c) Thời gian bay khi dừng ở mỗi viewpoint và khi chụp trong lúc bay với $v_{\text{photo}} = v_{\max}$, tách thành thời gian của các chặng và thời gian mất tại các đỉnh}
+\label{fig:flight-cost}
+\end{figure}
+
+\subsection{Coverage term and objective}
+
+Ràng buộc phủ chỉ xét điểm đại diện của mỗi mảnh (G1). Vì vậy, hai tập phủ có cùng thời gian bay được coi như nhau, dù một tập nhìn thấy nhiều ô bề mặt hơn. So sánh giữa greedy và ILP ở Mục~\ref{sec:tour-results} cho thấy hệ quả của điều này: tập viewpoint nhỏ hơn cho đường bay ngắn hơn, nhưng độ phủ cũng thấp hơn. Do đó, hàm mục tiêu có thêm một số hạng cho phần bề mặt chưa được nhìn thấy.
+
+Bước 5a gom các ô bề mặt thành mảnh mịn cạnh \num{0.5}~m theo Định nghĩa~\ref{def:patch}, rồi tính ma trận tầm nhìn của tập viewpoint lấy mẫu $V$ trên các mảnh mịn. Gọi $\varrho(S)$ là tỉ lệ phần trăm ô bề mặt thuộc các mảnh mịn mà không viewpoint nào của $S$ nhìn thấy.
+
+\begin{problem}[Bài toán gộp theo thời gian bay]
+\label{prob:flight}
+Cho tập viewpoint lấy mẫu $V$, tập mảnh phủ được $\Pstar$, điểm cất cánh $v_0$, các giới hạn bay và trọng số $w_{\text{cov}} \ge 0$. Tìm tập $S \subseteq V$ phủ $\Pstar$ và tour $\pi$ qua $S \cup \{v_0\}$ sao cho
+\begin{equation}
+\label{eq:enhance-objective}
+  F(S, \pi) = T_{\text{flight}}(S, \pi) + w_{\text{cov}}\, \varrho(S)
+\end{equation}
+nhỏ nhất.
+\end{problem}
+
+Trọng số $w_{\text{cov}}$ là số giây bay được quy đổi cho mỗi điểm phần trăm bề mặt được nhìn thấy thêm. Ràng buộc phủ của pha 1 vẫn giữ nguyên: mọi lời giải đều phủ $\Pstar$, và $\varrho(S)$ chỉ phân biệt các tập phủ với nhau.
+
+\subsection{Hardness}
+
+Theo Mệnh đề~\ref{prop:contains-joint} và Định lý~\ref{thm:joint-hard}, Bài toán~\ref{prob:flight} là NP-hard khi $v_{\text{photo}} = 0$ và $w_{\text{cov}} = 0$. Định lý sau mở rộng kết quả này cho mọi giới hạn bay và trọng số cố định.
+
+\begin{theorem}
+\label{thm:flight-hard}
+Với mọi $v_{\max}, a_{\max}, \omega_{\max} > 0$, $v_{\text{photo}} \in [0, v_{\max}]$ và $w_{\text{cov}} \ge 0$ cố định, Bài toán~\ref{prob:flight} là NP-hard, kể cả khi mọi viewpoint nằm trên một mặt phẳng, nhìn cùng một hướng và không có vật cản.
+\end{theorem}
+\begin{proof}
+Ta quy dẫn từ bài toán chu trình Hamilton trên đồ thị lưới, vốn là NP-complete~\cite{itai1982hamilton}: cho $n$ điểm nguyên của mặt phẳng, hai điểm kề nhau khi cách nhau đúng 1, hỏi có chu trình đi qua mỗi điểm đúng một lần hay không. Nhân mọi tọa độ với một số nguyên $M > (n-1)\,v_{\max}^2 / \big((\sqrt2 - 1)\,a_{\max}\big)$. Một điểm là $v_0$, $n - 1$ điểm còn lại là các viewpoint có cùng góc hướng và góc ngẩng, và $A$ là ma trận đơn vị cấp $n-1$. Các giới hạn bay cố định nên $M$ chọn được trong $O(n)$, và phép dựng mất thời gian đa thức. Tập phủ duy nhất là $S = V$, nên $\varrho(S)$ là hằng số, và lời giải tối ưu là tour có $T_{\text{flight}}$ nhỏ nhất.
+
+Nếu đồ thị có chu trình Hamilton, tour theo chu trình đó có $n$ chặng dài $M$; vì $\sigma_j \le 1$, ta có $T_{\text{flight}} \le nM/v_{\max} + n\,v_{\max}/a_{\max}$. Ngược lại, xét một tour có chặng nối hai điểm không kề. Hai điểm nguyên khác nhau và không kề cách nhau ít nhất $\sqrt2$, nên chặng này dài ít nhất $\sqrt2\,M$, còn mỗi chặng khác dài ít nhất $M$. Vậy $T_{\text{flight}} \ge (n - 1 + \sqrt2)\,M/v_{\max} + v_{\max}/a_{\max}$. Theo cách chọn $M$, $(\sqrt2 - 1)\,M/v_{\max} > (n-1)\,v_{\max}/a_{\max}$, nên khi có chu trình Hamilton, tour theo chu trình đó nhanh hơn mọi tour có chặng nối hai điểm không kề. Do đó, đồ thị có chu trình Hamilton khi và chỉ khi tour tối ưu chỉ gồm các chặng dài $M$, điều kiểm tra được trong $O(n)$.
+\end{proof}
+
+Phần dừng $\sigma_j$ còn phụ thuộc ba đỉnh liên tiếp của tour. Do đó, với $S$ cố định, bài toán đã là một quadratic TSP~\cite{fischer2013symmetric}, và riêng việc tìm tour có tổng góc đổi hướng nhỏ nhất cũng là NP-hard~\cite{aggarwal2000angular}. LKH và 2-opt ở Mục~\ref{sec:tsp} chỉ nhận chi phí theo từng cặp đỉnh, nên không tối ưu trực tiếp được $T_{\text{flight}}$. Ngược lại, tính chất sau của mô hình cho phép sửa một kế hoạch từng chút một với chi phí rất thấp.
+
+\begin{lemma}[Tính cục bộ]
+\label{lem:local}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Bay ngược chiều tour không làm đổi $T_{\text{flight}}$.
+  \item Chèn một viewpoint vào tour chỉ thay một chặng bằng hai chặng và chỉ làm đổi phần dừng tại viewpoint đó và hai đỉnh kề nó. Bỏ một viewpoint là thao tác nghịch đảo.
+  \item Đảo chiều một đoạn của tour chỉ thay hai chặng và chỉ làm đổi phần dừng tại nhiều nhất bốn đỉnh.
+  \item Dời một đoạn của tour tới chỗ khác chỉ thay ba chặng và chỉ làm đổi phần dừng tại nhiều nhất sáu đỉnh.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Độ dài $s_j$ và góc quay $\nu_j$ không phụ thuộc chiều bay; góc giữa $-\mathbf{u}_2$ và $-\mathbf{u}_1$ bằng góc giữa $\mathbf{u}_1$ và $\mathbf{u}_2$, nên $\chi_j$ cũng vậy, và (a) đúng. Đối với (b), mỗi $t_j$ chỉ phụ thuộc hai đầu của chặng, và mỗi $\sigma_j$ chỉ phụ thuộc $w_{j-1}$, $w_j$, $w_{j+1}$; chèn $w$ vào giữa hai đỉnh kề nhau chỉ làm đổi đỉnh kề của hai đỉnh này. Đảo đoạn $w_i, \dots, w_j$ thay hai chặng $(w_{i-1}, w_i)$, $(w_j, w_{j+1})$ bằng $(w_{i-1}, w_j)$, $(w_i, w_{j+1})$; chỉ $w_{i-1}$, $w_i$, $w_j$, $w_{j+1}$ có đỉnh kề thay đổi, còn bên trong đoạn, chi phí giữ nguyên theo (a), nên (c) đúng. Cuối cùng, dời đoạn $w_i, \dots, w_j$ vào giữa $w_l$ và $w_{l+1}$ bỏ ba chặng $(w_{i-1}, w_i)$, $(w_j, w_{j+1})$, $(w_l, w_{l+1})$ và thêm ba chặng khác, và chỉ sáu đầu mút của các chặng bị bỏ có đỉnh kề thay đổi, cho (d).
+\end{proof}
+
+\section{Joint Search of Viewpoints and Tour}
+\label{sec:joint-search}
+
+Bước 5b tìm lời giải của Bài toán~\ref{prob:flight} bằng simulated annealing~\cite{kirkpatrick1983optimization}, xuất phát từ kế hoạch cơ sở. Ở mỗi bước, thuật toán đề xuất một thay đổi nhỏ và tính mức thay đổi $\Delta F$ của hàm mục tiêu. Thay đổi làm $F$ không tăng luôn được nhận; thay đổi làm $F$ tăng được nhận với xác suất $e^{-\Delta F/\tau}$. Nhiệt độ $\tau$ giảm dần, nên lúc đầu tìm kiếm thoát được khỏi các tối ưu địa phương, còn về cuối chỉ nhận các thay đổi có lợi.
+
+\subsection{Moves}
+
+Một viewpoint của $S$ được gọi là \emph{thừa} khi $S$ vẫn phủ $\Pstar$ sau khi bỏ nó. Tìm kiếm dùng bốn loại thay đổi (Hình~\ref{fig:joint-moves}); hai loại đầu đổi tập viewpoint, hai loại sau chỉ đổi thứ tự bay:
+\begin{itemize}
+  \item \emph{Thay viewpoint (Exchange)}: một viewpoint lấy mẫu chưa thuộc $S$ được thêm vào vị trí chèn có chi phí thấp nhất trên tour, chọn trong 8 chỗ có đường vòng ngắn nhất; sau đó, các viewpoint trở thành thừa bị bỏ lần lượt, mỗi lần một viewpoint làm $F$ giảm nhiều nhất, tới khi không còn viewpoint thừa nào bỏ đi có lợi.
+  \item \emph{Bỏ viewpoint (Drop)}: một viewpoint thừa của $S$ bị bỏ khỏi tour.
+  \item \emph{Đảo đoạn (Turn around)}: phần tour giữa một viewpoint và một viewpoint gần nó được bay theo chiều ngược lại. Một trong hai đầu, chọn ngẫu nhiên, nằm ngoài đoạn bị đảo.
+  \item \emph{Dời đoạn (Shift)}: một đoạn gồm 1--3 viewpoint liên tiếp được dời tới cạnh một viewpoint gần nó, trước hoặc sau, giữ nguyên chiều hoặc đảo chiều.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_joint_moves.pdf}
+\caption[Bốn loại thay đổi của tìm kiếm gộp]{Bốn loại thay đổi của tìm kiếm gộp, với $\Delta T$ là mức thay đổi của $T_{\text{flight}}$. (a) Thêm $v_3$ làm $v_2$ và $v_4$ thành thừa. (b) Bỏ viewpoint thừa $v_2$. (c) Đảo chiều một đoạn để bỏ hai chặng cắt nhau. (d) Dời một đoạn hai viewpoint tới chỗ khác. Vòng tròn đánh dấu các đỉnh có phần dừng phải tính lại}
+\label{fig:joint-moves}
+\end{figure}
+
+\subsection{Counters for redundant viewpoints}
+
+Sau mỗi thay đổi, tìm kiếm phải biết viewpoint nào thừa và độ phủ mất bao nhiêu khi bỏ một viewpoint, mà không duyệt lại ma trận tầm nhìn. Ba bộ đếm sau trả lời cả hai câu hỏi (Hình~\ref{fig:cover-counts}):
+\begin{itemize}
+  \item Bộ đếm $c_i$ là số viewpoint của $S$ nhìn thấy mảnh thứ $i$, và $z_i$ là tổng chỉ số của các viewpoint đó, nên không cần giữ danh sách viewpoint của từng mảnh.
+  \item Bộ đếm $e_j$ là tổng trọng số của các mảnh mà trong $S$ chỉ $v_j$ nhìn thấy.
+\end{itemize}
+
+Các bộ đếm được giữ riêng cho hai ma trận. Với ma trận $A$, mỗi mảnh của $\Pstar$ có trọng số 1; với ma trận của các mảnh mịn, trọng số của một mảnh là số ô của nó.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_cover_counts.pdf}
+\caption[Ba bộ đếm trong một bước thay viewpoint]{Ba bộ đếm trong một bước thay viewpoint, với sáu mảnh có trọng số 1. (a) Mỗi viewpoint của $S$ có một mảnh mà chỉ nó nhìn thấy. (b) Sau khi thêm $v_3$, $e_2 = e_4 = 0$, nên $v_2$ và $v_4$ thừa; viewpoint vừa thêm không bị bỏ trong cùng bước. (c) Sau khi bỏ $v_2$ và $v_4$, mỗi mảnh còn đúng một viewpoint nhìn thấy, và $z_i$ là chỉ số của viewpoint đó}
+\label{fig:cover-counts}
+\end{figure}
+
+\begin{lemma}[Bộ đếm]
+\label{lem:counters}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Nếu $c_i = 1$ thì $v_{z_i}$ là viewpoint duy nhất của $S$ nhìn thấy mảnh $i$.
+  \item Với ma trận $A$, viewpoint $v_j \in S$ thừa khi và chỉ khi $e_j = 0$. Với các mảnh mịn, bỏ $v_j$ làm mất đúng $e_j$ ô đã được nhìn thấy.
+  \item Khi thêm hoặc bỏ $v_j$, ba bộ đếm được cập nhật trong $O(1)$ cho mỗi mảnh mà $v_j$ nhìn thấy.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Ý (a) đúng vì tổng chỉ số của đúng một viewpoint là chỉ số của chính viewpoint đó. Đối với (b), bỏ $v_j$ làm mất đúng các mảnh mà chỉ $v_j$ nhìn thấy, có tổng trọng số $e_j$; các mảnh của $\Pstar$ có trọng số dương, nên không mảnh nào bị mất khi và chỉ khi $e_j = 0$.
+
+Để chứng minh (c), xét trước việc thêm $v_j$. Với mỗi mảnh $i$ mà $v_j$ nhìn thấy: nếu $c_i = 0$, cộng trọng số của mảnh vào $e_j$; nếu $c_i = 1$, viewpoint $v_{z_i}$ không còn là viewpoint duy nhất nhìn thấy mảnh, nên trừ trọng số đó khỏi $e_{z_i}$; nếu $c_i \ge 2$, không bộ đếm $e$ nào đổi. Sau đó tăng $c_i$ thêm 1 và $z_i$ thêm $j$. Khi bỏ $v_j$, với mỗi mảnh $i$ mà $v_j$ nhìn thấy, giảm $c_i$ đi 1 và $z_i$ đi $j$; nếu khi đó $c_i = 1$, cộng trọng số của mảnh vào $e_{z_i}$. Mỗi trường hợp chỉ tốn $O(1)$ cho một mảnh.
+\end{proof}
+
+\subsection{Algorithm}
+
+Thuật toán~\ref{alg:joint-search} ghi toàn bộ tìm kiếm. Nhiệt độ giảm theo cấp số nhân từ $\tau_0$ xuống $\tau_1$ trong \num{92}\,\% số bước đầu. Ở phần còn lại $\tau = 0$, tức chỉ những thay đổi không làm $F$ tăng mới được nhận.
+
+\begin{algorithm}[H]
+\caption{Tìm kiếm gộp tập viewpoint và tour}
+\label{alg:joint-search}
+\Input{basic plan $(S_0, \pi_0)$, both matrices, number of moves $I$, temperatures $\tau_0 > \tau_1 > 0$}
+\Output{the plan with the smallest $F$ among all plans visited}
+$(S, \pi) \gets (S_0, \pi_0)$;\quad $\mathit{best} \gets (S_0, \pi_0)$;\quad build the counters $c_i$, $z_i$, $e_j$\;
+\For{$i \gets 0$ \KwTo $I - 1$}{
+  $u \gets i / (0.92\, I)$;\quad \leIf{$u < 1$}{$\tau \gets \tau_0\, (\tau_1/\tau_0)^{u}$}{$\tau \gets 0$}
+  \eIf{$\mathrm{rand}() < 0.4$}{
+    draw $j$ uniformly from $\{1, \dots, N\}$\;
+    \eIf(\Comment*[f]{exchange}){$v_j \notin S$}{
+      insert $v_j$ at the cheapest of the 8 gaps with the shortest detour\;
+      \While{dropping a redundant viewpoint other than $v_j$ lowers $F$}{
+        drop the one that lowers $F$ the most\;
+      }
+    }{
+      \lIf(\Comment*[f]{drop}){$v_j$ is redundant, $e_j = 0$}{drop $v_j$}
+    }
+  }{
+    draw $v_a$ uniformly from $S$, then $v_b$ from the 8 viewpoints of $S$ nearest to $v_a$\;
+    \eIf{$\mathrm{rand}() < 0.5$}{
+      reverse the part of the tour between $v_a$ and $v_b$\Comment*[r]{turn around}
+    }{
+      move a run of 1 to 3 viewpoints that starts at $v_a$ next to $v_b$\Comment*[r]{shift}
+    }
+  }
+  $\Delta F \gets$ change of $F$ by the move\;
+  \lIf{$\Delta F > 0$ \textbf{and} $\mathrm{rand}() \ge e^{-\Delta F / \tau}$}{undo the move}
+  \lIf{$F(S, \pi) < F(\mathit{best})$}{$\mathit{best} \gets (S, \pi)$}
+}
+\Return{$\mathit{best}$}\;
+\end{algorithm}
+
+\subsection{Guarantees}
+
+\begin{proposition}[Bảo đảm của tìm kiếm gộp]
+\label{prop:joint-search}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Mọi kế hoạch mà Thuật toán~\ref{alg:joint-search} đi qua đều phủ $\Pstar$.
+  \item Kế hoạch trả về có $F$ không lớn hơn $F$ của kế hoạch cơ sở.
+  \item Thuật toán thực hiện đúng $I$ bước, và cùng một seed cho cùng một kế hoạch.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Kế hoạch cơ sở phủ $\Pstar$, và thêm viewpoint không làm mất mảnh nào. Mỗi lần bỏ, trong bước thay hay bước bỏ viewpoint, chỉ bỏ một viewpoint thừa theo Bổ đề~\ref{lem:counters}, nên tập còn lại vẫn phủ $\Pstar$. Đảo đoạn và dời đoạn không đổi $S$, còn hoàn tác trả về kế hoạch trước đó; do đó (a) đúng. Biến $\mathit{best}$ bắt đầu bằng kế hoạch cơ sở và chỉ được thay bằng kế hoạch có $F$ nhỏ hơn, nên (b) đúng. Cuối cùng, số bước được cho trước, và mọi quyết định chỉ phụ thuộc kế hoạch hiện tại, nhiệt độ và bộ sinh số ngẫu nhiên khởi tạo bằng seed, không phụ thuộc thời gian đã chạy, nên (c) đúng.
+\end{proof}
+
+Mệnh đề~\ref{prop:joint-search} không khẳng định hai điều:
+\begin{itemize}
+  \item \emph{Thời gian bay không tăng}: bảo đảm (b) áp dụng cho $F$. Khi $w_{\text{cov}} > 0$, $T_{\text{flight}}$ có thể tăng nếu phần bề mặt được nhìn thấy thêm đáng giá hơn.
+  \item \emph{Khoảng cách tới tối ưu}: tìm kiếm không có cận xấp xỉ, nên khoảng cách này được đo bằng lời giải chính xác trên instance nhỏ (Mục~\ref{sec:joint-exact}).
+\end{itemize}
+
+\subsection{Cost of a move}
+
+Gọi $\nnz_{\text{fine}}$ là số phần tử khác 0 của ma trận trên các mảnh mịn, và $\Delta_c$ là số phần tử khác 0 nhiều nhất của một cột, tính trên cả hai ma trận.
+
+\begin{proposition}[Chi phí của một bước]
+\label{prop:move-cost}
+Bước thay viewpoint làm bỏ $q$ viewpoint tốn $O\big((q+1)(k + \Delta_c)\big)$. Bước bỏ viewpoint tính $\Delta F$ trong $O(1)$ và, nếu được nhận, cập nhật trong $O(k + \Delta_c)$. Bước đảo đoạn và bước dời đoạn tốn $O(k)$, trong đó $\Delta F$ tính trong $O(1)$. Bộ nhớ là $O(\nnz + \nnz_{\text{fine}} + N + k)$.
+\end{proposition}
+\begin{proof}
+Theo Bổ đề~\ref{lem:local}, mỗi thay đổi về thứ tự chỉ làm đổi một số chặng và phần dừng bị chặn bởi hằng số, nên phần thay đổi của $T_{\text{flight}}$ tính trong $O(1)$. Theo Bổ đề~\ref{lem:counters}, số ô mất đi khi bỏ $v_j$ đọc trực tiếp từ $e_j$, còn cập nhật bộ đếm tốn $O(\Delta_c)$ cho mỗi viewpoint thêm hoặc bỏ.
+
+Với bước thay viewpoint, việc tìm 8 chỗ có đường vòng ngắn nhất duyệt $k$ chặng. Mỗi lượt tìm viewpoint thừa duyệt tour một lần trong $O(k)$, rồi bỏ một viewpoint trong $O(k + \Delta_c)$; có $q + 1$ lượt, lượt cuối không bỏ viewpoint nào. Thao tác hoàn tác thực hiện các phép nghịch đảo với cùng chi phí. Với đảo đoạn và dời đoạn, tìm 8 viewpoint gần nhất và sửa mảng tour đều tốn $O(k)$. Về bộ nhớ, thuật toán giữ hai ma trận dạng CSC, các bộ đếm, mảng tour và mảng vị trí của từng viewpoint trên tour.
+\end{proof}
+
+Bảng~\ref{tab:enhance-moves} tổng hợp xác suất và chi phí của từng loại thay đổi. Thời gian của một chặng chỉ phải kiểm tra trên lưới thô ở lần đầu, vì tìm kiếm hỏi lại cùng các chặng rất nhiều lần và các giá trị vừa tính được giữ trong một bảng băm.
+
+\begin{table}[H]
+\centering
+\caption{Xác suất và chi phí của bốn loại thay đổi, với $q$ là số viewpoint bị bỏ trong một bước thay}
+\label{tab:enhance-moves}
+\begin{gridtable}{|C{3.0cm}|C{2.7cm}|Z|C{3.3cm}|C{2.6cm}|}
+\gridhead{\colhead{Move} & \colhead{Probability} & \colhead{Parts Priced Again} & \colhead{Pricing} & \colhead{Update}}
+\gridblock{
+Thay viewpoint & $\num{0.4}\,(1 - |S|/N)$ & 3 đỉnh khi thêm, 3 đỉnh cho mỗi viewpoint bị bỏ & $O\big((q+1)(k + \Delta_c)\big)$ & Đã gồm trong cột trước \\ \hline
+Bỏ viewpoint & $\num{0.4}\,|S|/N$ & 3 đỉnh, 3 chặng & $O(1)$ & $O(k + \Delta_c)$ \\ \hline
+Đảo đoạn & \num{0.3} & 4 đỉnh, 4 chặng & $O(1)$ sau $O(k)$ tìm láng giềng & $O(k)$ \\ \hline
+Dời đoạn & \num{0.3} & 6 đỉnh, 6 chặng & $O(1)$ sau $O(k)$ tìm láng giềng & $O(k)$ \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+Chi phí thấp của mỗi bước cũng là lý do nhóm chọn simulated annealing thay cho ACO hay thuật toán di truyền. Simulated annealing giữ một kế hoạch và mỗi bước chỉ sửa vài đỉnh. Hai phương pháp kia làm việc trên một quần thể: mỗi cá thể mới phải được dựng lại thành một tour, sửa lại để phủ $\Pstar$, rồi tính lại $F$ trên toàn bộ kế hoạch, tức $O(k)$ cho thời gian bay và một lượt duyệt các cột của $S$ cho độ phủ. Do đó, với cùng thời gian tính, số kế hoạch được xét ít hơn nhiều.
+
+\section{Exact Optimum of Small Instances}
+\label{sec:joint-exact}
+
+Lời giải chính xác của bài toán gộp ở Mục~\ref{sec:decomposition} chỉ liệt kê các tập phủ tối tiểu, dựa trên Bổ đề~\ref{lem:minimal-cover}: bỏ một viewpoint thừa không bao giờ làm chi phí tăng. Với $T_{\text{flight}}$, điều này không còn đúng, vì bỏ một viewpoint làm đường bay ngắn đi nhưng có thể làm góc đổi hướng lớn lên. Hình~\ref{fig:joint-state}a, b cho một ví dụ trên mặt phẳng, với $v_0$ ở cách viewpoint $v_a$ 20~m:
+\begin{itemize}
+  \item Chỉ riêng $v_a$ đã phủ mọi mảnh. UAV phải quay ngược lại tại $v_a$, nên $\sigma = 1$ và kế hoạch mất \num{24.00}~s.
+  \item Khi thêm hai viewpoint thừa $v_b$, $v_c$ ở hai bên, mỗi viewpoint cách $v_a$ \num{0.5}~m, lần quay ngược được chia thành ba lần đổi hướng khoảng $60^\circ$. Tổng phần dừng giảm từ 1 xuống \num{0.77}, và kế hoạch chỉ mất \num{23.79}~s dù đường bay dài hơn.
+\end{itemize}
+
+Vì vậy, lời giải chính xác phải xét mọi tập phủ. Quy hoạch động của Held--Karp (Mệnh đề~\ref{prop:held-karp}) mở rộng được cho trường hợp này khi trạng thái nhớ hai đỉnh cuối thay vì một, vì phần dừng tại một đỉnh phụ thuộc cả đỉnh trước và đỉnh sau nó (Hình~\ref{fig:joint-state}c).
+
+\begin{proposition}[Lời giải chính xác của Bài toán~\ref{prob:flight}]
+\label{prop:joint-dp}
+Gọi $t(u, v)$ là thời gian của chặng nối $u$ với $v$ và $c(u, v, w)$ là phần dừng tại $v$, nhân với $v_{\max}/a_{\max}$, khi UAV bay từ $u$ qua $v$ tới $w$. Với $T \subseteq V$ khác rỗng và $u, v \in T$, gọi $D(T, u, v)$ là thời gian nhỏ nhất, chưa kể phần dừng tại $v$, để xuất phát từ $v_0$, đi qua mỗi viewpoint của $T$ đúng một lần, không qua viewpoint nào khác, và kết thúc tại $v$ với $u$ là đỉnh ngay trước đó; $D(T, u, v) = +\infty$ khi không có đường bay như vậy. Riêng khi $T = \{v\}$, quy ước $u = v$ và hiểu $c(v, v, w)$ là $c(v_0, v, w)$. Khi đó
+\begin{gather*}
+  D(\{v\}, v, v) = \frac{v_{\max}}{a_{\max}} + t(v_0, v), \\
+  D(T \cup \{w\}, v, w) = \min_{u} \big( D(T, u, v) + c(u, v, w) \big) + t(v, w) \quad \text{với } w \notin T, \\
+  \min_{S, \pi} F(S, \pi) = \min_{T \text{ phủ } \Pstar} \Big( w_{\text{cov}}\, \varrho(T) + \min_{u, v} \big( D(T, u, v) + c(u, v, v_0) + t(v, v_0) \big) \Big).
+\end{gather*}
+
+Thuật toán mất thời gian $O(2^N N^3)$ và bộ nhớ $O(2^N N^2)$.
+\end{proposition}
+\begin{proof}
+Phần dừng tại $v$ chỉ xác định khi biết đỉnh tiếp theo, nên $D(T, u, v)$ chưa tính phần này, và mọi chi phí phát sinh sau trạng thái $(T, u, v)$ chỉ phụ thuộc $u$, $v$ và các đỉnh được thăm sau đó; nói cách khác, trạng thái chứa đủ thông tin. Trên một đường bay tối ưu ứng với $D(T \cup \{w\}, v, w)$, gọi $u$ là đỉnh ngay trước $v$. Phần đường bay tới $v$ ứng với trạng thái $(T, u, v)$ nên mất ít nhất $D(T, u, v)$, và phần còn lại mất đúng $c(u, v, w) + t(v, w)$; điều này cho chiều $\ge$. Ngược lại, với mọi $u$, nối một đường bay tối ưu ứng với $D(T, u, v)$ với chặng $(v, w)$ được một đường bay hợp lệ ứng với $(T \cup \{w\}, v, w)$, nên chiều $\le$ cũng đúng.
+
+Mỗi kế hoạch $(S, \pi)$ ứng với đúng một trạng thái cuối có $T = S$, và $\varrho$ chỉ phụ thuộc $T$; số hạng $v_{\max}/a_{\max}$ của lần dừng ở $v_0$ đã có trong $D(\{v\}, v, v)$. Từ đó suy ra công thức của giá trị tối ưu. Về độ phức tạp, có không quá $2^N N^2$ trạng thái, mỗi trạng thái mở rộng tới không quá $N$ đỉnh $w$. Các tập $T$ được duyệt theo mặt nạ bit tăng dần, nên mọi trạng thái được tính xong trước khi được mở rộng.
+\end{proof}
+
+Bộ nhớ giới hạn cỡ bài toán giải được. Với $N = 16$ viewpoint, bảng đã có $2^{16} \cdot 16^2$ ô, khoảng \num{16.8} triệu. Mỗi ô gồm một số thực 8 byte và chỉ số đỉnh trước 1 byte, tổng cộng khoảng 151~MB, và mỗi viewpoint thêm vào làm bảng lớn hơn gấp đôi. Vì vậy, lời giải chính xác chỉ dùng để kiểm tra tìm kiếm gộp trên bài toán nhỏ:
+\begin{itemize}
+  \item \emph{Cách đo}: mỗi mô hình có 100 vùng con, cắt như ở Mục~\ref{sec:two-phase-error} nhưng chỉ có 16 viewpoint lấy mẫu. Trên mỗi vùng con, nghiệm hai pha gồm tập viewpoint của greedy và tour ngắn nhất qua tập đó, và tìm kiếm gộp xuất phát từ nghiệm này. Cả hai được so với thời gian bay tối ưu, với $w_{\text{cov}} = 0$ để hàm mục tiêu chỉ còn thời gian bay.
+  \item \emph{Tìm kiếm gộp}: đạt đúng nghiệm tối ưu ở cả 300 vùng con.
+  \item \emph{Nghiệm hai pha}: bay lâu hơn nghiệm tối ưu 8\,\% trên Pipe, 13\,\% trên Christ và 10\,\% trên MBS, theo median.
+  \item \emph{Giới hạn của phép đo}: cỡ vừa có 5--14 nghìn viewpoint lấy mẫu, nên với cùng số bước, mỗi viewpoint được thử ít lần hơn rất nhiều. Do đó, kết quả này không chứng tỏ tìm kiếm gộp cũng đạt tối ưu ở cỡ vừa.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_joint_state.pdf}
+\caption[Viewpoint thừa có thể làm kế hoạch nhanh hơn]{Viewpoint thừa có thể làm kế hoạch nhanh hơn. (a) Chỉ $v_a$: một lần quay ngược lại, tốn đúng một lần dừng. (b) Thêm $v_b$ và $v_c$: ba lần đổi hướng nhỏ, tổng phần dừng \num{0.77}. (c) Trạng thái của quy hoạch động gồm tập đã thăm $T$ và hai đỉnh cuối $u$, $v$; phần dừng tại $v$ được cộng khi biết đỉnh tiếp theo $w$}
+\label{fig:joint-state}
+\end{figure}
+
+\section{Smooth Trajectory}
+\label{sec:trajectory}
+
+Bước 5c nhận tập viewpoint và thứ tự bay của bước 5b. UAV không thể bay liên tục theo đường gấp khúc qua các viewpoint, vì hướng bay đổi đột ngột tại mỗi viewpoint. Bước này thay đường gấp khúc bằng một quỹ đạo trơn vẫn đi đúng qua mọi viewpoint theo thứ tự đó.
+
+\subsection{Statement}
+
+\begin{problem}[Quỹ đạo qua các viewpoint]
+\label{prob:trajectory}
+Cho các vị trí $\mathbf{x}_0, \dots, \mathbf{x}_k$ của $w_0, \dots, w_k$. Tìm các thời điểm $0 = \vartheta_0 < \vartheta_1 < \dots < \vartheta_k$ và quỹ đạo $\mathbf{p}: [0, \vartheta_k] \to \R^3$ để tổng thời gian $\vartheta_k$ nhỏ nhất, dưới các điều kiện:
+\begin{enumerate}[label=(T\arabic*),leftmargin=2.4em]
+  \item \emph{Đi qua viewpoint.} $\mathbf{p}(\vartheta_j) = \mathbf{x}_j$ với mọi $j$, và UAV đứng yên ở hai đầu quỹ đạo.
+  \item \emph{Giới hạn bay.} $\lVert \dot{\mathbf{p}}(t) \rVert \le v_{\max}$ và $\lVert \ddot{\mathbf{p}}(t) \rVert \le a_{\max}$ với mọi $t$.
+  \item \emph{Vận tốc khi chụp.} $\lVert \dot{\mathbf{p}}(\vartheta_j) \rVert \le v_{\text{photo}}$ với $1 \le j \le k - 1$.
+  \item \emph{Quay camera.} Trên mỗi chặng, camera quay theo đa thức ở Mục~\ref{sec:flight-model} với tốc độ không quá $\omega_{\max}$.
+  \item \emph{Khoảng cách.} Từ viewpoint đầu tới viewpoint cuối, quỹ đạo cách tâm mọi ô của $C$ ít nhất $r_{\text{flight}}$ và, khi có mặt đất, cao hơn mặt đất ít nhất $r_{\text{flight}}$.
+\end{enumerate}
+\end{problem}
+
+Điều kiện (T5) không áp dụng cho hai chặng nối với điểm cất cánh, vì $v_0$ có thể nằm sát mặt đất: trên MBS, $v_0$ chỉ cao hơn mặt đất \num{0.45}~m. Trên hai chặng này, quỹ đạo chỉ được yêu cầu giữ khoảng cách mà chính $v_0$ có.
+
+\subsection{Solution}
+
+Mỗi chặng được chia thành các đoạn, và trên mỗi đoạn, quỹ đạo là một đa thức bậc 5 của thời gian. Chặng thẳng gồm hai đoạn; chặng phải bay vòng đi theo đường A* và gồm một đoạn cho mỗi 3~m, ít nhất hai đoạn. Quỹ đạo được xác định qua ba bước (Hình~\ref{fig:trajectory}):
+\begin{itemize}
+  \item \emph{Đường cong ít giật nhất}: khi biết các điểm nối và thời gian của từng đoạn, quỹ đạo là đường cong đi qua các điểm nối và có $\int \lVert \mathbf{p}^{(3)}(t) \rVert^2\, dt$ nhỏ nhất. Đường cong này tồn tại duy nhất, có đạo hàm liên tục tới cấp 4, và tính được trong $O(n)$ với $n$ đoạn (Định lý~\ref{thm:jerk-spline}).
+  \item \emph{Tối ưu thời gian và điểm nối}: các biến là thời gian của từng chặng và các điểm nối nằm giữa hai viewpoint; viewpoint không bao giờ di chuyển, nên (T1) luôn đúng. Thời gian của mỗi chặng được viết thành cận dưới $t_j$ trong~\eqref{eq:leg-corner}, không kể 5~s của đường vòng, cộng với một hàm dương của biến, nên (T4) cũng luôn đúng. Hàm mục tiêu là $\vartheta_k$, cộng một phần nhỏ của tích phân trên và các hàm phạt cho (T2), (T3), (T5), tính trên các mẫu của từng đoạn. L-BFGS~\cite{liu1989limited} cực tiểu hàm này với gradient tính chính xác trong $O(n)$ (Mục~\ref{sec:trajectory-gradient}).
+  \item \emph{Giãn thời gian}: hàm phạt chỉ giữ các giới hạn một cách gần đúng, nên cả quỹ đạo được bay chậm lại theo một hệ số, vừa đủ để (T2) và (T3) đúng hoàn toàn (Mệnh đề~\ref{prop:stretch}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_trajectory.pdf}
+\caption[Quỹ đạo trơn qua các viewpoint]{Quỹ đạo trơn qua tám viewpoint quanh một công trình, tính bằng cùng phương pháp trên mặt phẳng. (a) Quỹ đạo đi đúng qua các viewpoint và uốn cong ở giữa; đường chấm cách công trình 1~m. (b) Vận tốc khi dừng ở mỗi viewpoint và khi bay liên tục, chấm tròn là lúc chụp: thời gian giảm từ \num{44.7} xuống \num{31.2}~s. (c) Phần góc camera đã quay và tốc độ quay trên một chặng, theo phần thời gian của chặng}
+\label{fig:trajectory}
+\end{figure}
+
+\begin{proposition}[Giãn thời gian]
+\label{prop:stretch}
+Xét một quỹ đạo thỏa (T1) và (T4), và giả sử $v_{\text{photo}} > 0$. Gọi $\hat{v}$, $\hat{a}$ là vận tốc và gia tốc lớn nhất của nó, $\hat{v}_{\text{photo}}$ là vận tốc lớn nhất tại các viewpoint, và đặt
+\[
+  \varsigma = \max\Big( 1,\ \frac{\hat{v}}{v_{\max}},\ \sqrt{\frac{\hat{a}}{a_{\max}}},\ \frac{\hat{v}_{\text{photo}}}{v_{\text{photo}}} \Big).
+\]
+
+Quỹ đạo $\tilde{\mathbf{p}}(t) = \mathbf{p}(t/\varsigma)$ trên $[0, \varsigma\,\vartheta_k]$ đi đúng đường của $\mathbf{p}$ và thỏa (T1)--(T4). Hệ số $\varsigma$ là hệ số nhỏ nhất, trong các hệ số không nhỏ hơn 1, có tính chất này.
+\end{proposition}
+\begin{proof}
+Hai quỹ đạo có cùng tập điểm theo cùng thứ tự, nên (T1) vẫn đúng tại các thời điểm $\varsigma\,\vartheta_j$. Đạo hàm cấp một chia cho $\varsigma$, đạo hàm cấp hai chia cho $\varsigma^2$; do đó vận tốc lớn nhất, gia tốc lớn nhất và vận tốc chụp lớn nhất trở thành $\hat{v}/\varsigma$, $\hat{a}/\varsigma^2$ và $\hat{v}_{\text{photo}}/\varsigma$, thỏa (T2) và (T3) khi và chỉ khi $\varsigma$ không nhỏ hơn ba tỉ số trong định nghĩa. Cuối cùng, thời gian mỗi chặng nhân với $\varsigma \ge 1$, nên tốc độ quay camera không tăng và (T4) vẫn đúng.
+\end{proof}
+
+Hai giá trị lớn nhất $\hat{v}$ và $\hat{a}$ được tính từ nghiệm của đa thức, không từ các mẫu, vì $\lVert \dot{\mathbf{p}} \rVert^2$ và $\lVert \ddot{\mathbf{p}} \rVert^2$ là đa thức trên mỗi đoạn. Giãn thời gian không đổi đường bay, nên không giúp được cho khoảng cách.
+
+\subsection{Distance to the structure}
+
+Điều kiện (T5) được kiểm tra trên quỹ đạo cuối bằng khoảng cách chính xác tới ô gần nhất và tới mặt đất, tại các mẫu cách nhau không quá \num{0.02}~s. Nếu khoảng cách nhỏ nhất chưa đạt $r_{\text{flight}}$, hàm phạt của khoảng cách được nhân với 10 và quỹ đạo được tối ưu lại, tối đa bốn vòng. Quỹ đạo vẫn không đạt sau bốn vòng bị loại, và kế hoạch được tính là không hợp lệ. Mệnh đề sau cho biết sai số của việc chỉ kiểm tra trên mẫu.
+
+\begin{proposition}[Khoảng cách giữa hai mẫu]
+\label{prop:sampled-distance}
+Nếu quỹ đạo thỏa (T2) và mọi mẫu, cách nhau không quá $\delta_t$, có khoảng cách tới công trình và mặt đất ít nhất $r$, thì mọi điểm của quỹ đạo giữa mẫu đầu và mẫu cuối có khoảng cách đó ít nhất $r - \frac12 v_{\max}\, \delta_t$.
+\end{proposition}
+\begin{proof}
+Khoảng cách thay đổi chậm dọc quỹ đạo. Thật vậy, với hai vị trí $\mathbf{x}$, $\mathbf{y}$ và tâm ô $\mathbf{c}$ gần $\mathbf{y}$ nhất, $\dist(\mathbf{x}, C) \le \lVert \mathbf{x} - \mathbf{c} \rVert \le \lVert \mathbf{x} - \mathbf{y} \rVert + \dist(\mathbf{y}, C)$. Độ cao so với mặt đất cũng đổi không quá $\lVert \mathbf{x} - \mathbf{y} \rVert$, nên giá trị nhỏ hơn của hai khoảng cách cũng vậy. Mặt khác, mọi thời điểm cách mẫu gần nhất không quá $\delta_t/2$, và trong thời gian đó UAV đi được không quá $v_{\max}\,\delta_t/2$, từ đó suy ra kết luận.
+\end{proof}
+
+Với $v_{\max} = 2$~m/s và $\delta_t = \num{0.02}$~s, sai số này là 2~cm. Khi mọi mẫu cách công trình ít nhất $r_{\text{flight}} = 1$~m, UAV luôn cách tâm mọi ô ít nhất \num{0.98}~m, lớn hơn nhiều nửa đường chéo \num{0.09}~m của một ô.
+
+\subsection{Photos in flight}
+\label{sec:photo-speed}
+
+Chụp trong lúc bay có thể làm ảnh bị nhòe, vì camera di chuyển trong thời gian phơi sáng. Giả định (G4) không xét phần nhòe này, và FC-Planner cũng chụp trong lúc bay. Có thể ước lượng mức nhòe như sau:
+\begin{itemize}
+  \item \emph{Quãng đường trong lúc phơi sáng}: với vận tốc 2~m/s và thời gian phơi sáng 1/500~s, UAV đi được 4~mm.
+  \item \emph{Cỡ của một pixel}: với ảnh rộng 640 pixel, trường nhìn ngang $75^\circ$ và khoảng cách 8~m, một pixel phủ khoảng 19~mm bề mặt. Do đó, ảnh chỉ nhòe khoảng \num{0.2} pixel.
+\end{itemize}
+
+Camera có độ phân giải cao hơn có pixel nhỏ hơn, nên phải chụp chậm hơn. Vì vậy, $v_{\text{photo}}$ là một tham số của phương pháp. Giảm vận tốc này làm mất dần lợi thế của việc không phải dừng: khi chụp ở 1~m/s, chuyến bay còn ngắn hơn kế hoạch cơ sở khoảng 20--24\,\%, còn ở \num{0.5}~m/s thì không ngắn hơn nữa (median qua 10 seed).
+
+\section{Experiments}
+\label{sec:enhance-experiments}
+
+\subsection{Parameters and protocol}
+
+Bảng~\ref{tab:enhance-params} ghi các tham số của ba bước thêm, dùng chung cho cả ba mô hình; các tham số khác giữ nguyên như ở Bảng~\ref{tab:params}. Nguồn của các giá trị như sau:
+\begin{itemize}
+  \item \emph{Giới hạn bay}: tốc độ quay camera lấy từ cấu hình của FC-Planner~\cite{fcplanner2024code}. Trên quỹ đạo MINCO, vận tốc khi chụp được lên tới $v_{\max}$, vì FC-Planner cũng không giới hạn riêng vận tốc này. Khoảng cách $r_{\text{flight}}$ bằng khoảng trống $r_{\text{path}}$ của Christ và MBS; trên Pipe, các chặng vẫn được kiểm tra trên lưới thô có $r_{\text{path}} = 2$~m, nên không chặng nào đi vào lòng ống.
+  \item \emph{Độ phủ mịn}: mảnh mịn có cạnh \num{0.5}~m, trong khi mảnh của pha 1 có cạnh 1~m trên Christ và 2~m trên Pipe và MBS, nên phần bề mặt bị sót giữa các điểm đại diện của pha 1 cũng được tính. Trọng số $w_{\text{cov}} = 60$~s nghĩa là kế hoạch chấp nhận bay lâu hơn tối đa một phút để nhìn thấy thêm một điểm phần trăm bề mặt. Giá trị này tùy mục đích của chuyến bay: cần phủ kỹ thì tăng, cần bay nhanh thì giảm.
+  \item \emph{Tìm kiếm}: nhiệt độ đầu gần bằng thời gian của một lần dừng, 2~s, nên lúc đầu một thay đổi làm chuyến bay lâu thêm cỡ một lần dừng vẫn có thể được nhận. Nhiệt độ cuối rất nhỏ, nên về cuối hầu như chỉ các thay đổi có lợi được nhận. Các giá trị được chọn trên ba seed đầu, rồi kiểm tra lại trên các seed 1001--1003, nằm ngoài các seed của benchmark. Số bước dừng ở 2 triệu, vì tăng lên 8 triệu làm thời gian tìm kiếm tăng gần bốn lần mà chuyến bay chỉ ngắn thêm \num{0.5}--\num{2.4}\,\%.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tham số của ba bước thêm}
+\label{tab:enhance-params}
+\begin{gridtable}{|C{8.2cm}|C{2.6cm}|Z|}
+\gridhead{\colhead{Parameter} & \colhead{Value} & \colhead{Step}}
+\gridblock{
+Tốc độ quay camera tối đa, $\omega_{\max}$ ($^\circ$/s) & 60 & 5b, 5c \\ \hline
+Vận tốc tối đa khi chụp, $v_{\text{photo}}$, khi không có và khi có MINCO (m/s) & 0 và 2 & 5b, 5c \\ \hline
+Khoảng cách của quỹ đạo tới công trình, $r_{\text{flight}}$ (m) & 1 & 5c \\ \hline
+Cạnh của mảnh mịn (m) & \num{0.5} & 5a \\ \hline
+Trọng số độ phủ, $w_{\text{cov}}$ (s cho mỗi điểm phần trăm) & 60 & 5b \\ \hline
+Số bước tìm kiếm, $I$ & \num{2000000} & 5b \\ \hline
+Nhiệt độ đầu và cuối, $\tau_0$ và $\tau_1$ (s) & \num{1.5} và \num{0.02} & 5b \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+Quy trình đo theo Mục~\ref{sec:protocol}. Mỗi seed 1--30 lấy mẫu, tính tầm nhìn và lập kế hoạch cơ sở như ở Chương~\ref{chap:experiments}, và hai kế hoạch gộp đều xuất phát từ chính kế hoạch đó. Các chỉ số được tính như sau:
+\begin{itemize}
+  \item \emph{Exec. Time và Path Length}: với \textit{Joint, without MINCO}, hai chỉ số được tính như với Basic: Flight Time gồm một lần dừng ở mỗi viewpoint, và độ dài là tổng các đoạn thẳng. Với \textit{Joint, with MINCO (Enhance)}, đó là tổng thời gian $\vartheta_k$ và độ dài của chính quỹ đạo ở bước 5c, không phải giá trị của mô hình ở Mục~\ref{sec:flight-model}.
+  \item \emph{Comp. Time}: gồm thời gian lập kế hoạch cơ sở và các bước thêm của từng kế hoạch.
+\end{itemize}
+
+\subsection{Comparison with Basic and the published methods}
+
+Bảng~\ref{tab:enhance-comparison} giữ nguyên các dòng của Bảng~\ref{tab:comparison} và thêm hai kế hoạch gộp. Dòng Basic là kế hoạch Ours của bảng đó, với hai cách tính độ phủ đặt ở hai cột. Các dòng được so theo ba cặp, mỗi cặp trả lời một câu hỏi:
+\begin{itemize}
+  \item \emph{Basic và Joint, without MINCO}: chọn viewpoint cùng lúc với tour lợi bao nhiêu? Cả hai kế hoạch đều dừng ở mỗi viewpoint, nên chênh lệch chỉ do cách chọn viewpoint và thứ tự bay.
+  \item \emph{Joint, without MINCO và Joint, with MINCO (Enhance)}: bay liên tục trên một quỹ đạo trơn thay vì dừng ở viewpoint lợi thêm bao nhiêu?
+  \item \emph{Ba phương pháp công bố và Joint, with MINCO (Enhance)}: tương quan hiệu năng của kế hoạch so với SIP, HCPP và FC-Planner, cả về thời gian bay lẫn thời gian tính, ra sao? FC-Planner cũng bay liên tục dưới cùng giới hạn 2~m/s, 1~m/s$^2$ và $60^\circ$/s, nên Exec. Time của hai kế hoạch so được trực tiếp, điều mà Basic chưa có (Mục~\ref{sec:comparison-differences}). Comp. Time công bố được đo trên một máy khác, nên chỉ so được về bậc độ lớn.
+\end{itemize}
+
+\begin{table}[!t]
+\centering
+\caption{Basic và hai kế hoạch gộp đặt cạnh kết quả công bố trong Bảng~I của FC-Planner~\cite{feng2024fcplanner}}
+\label{tab:enhance-comparison}
+\generatedtable{table_enhance_comparison}
+\gridnote{Các dòng Basic và Joint ghi trung bình qua 30 seed. Với hai dòng Joint, nửa độ rộng của khoảng tin cậy 95\,\% không quá \generatedtable{note_enhance_comparison}\,\% giá trị trung bình ở mọi cột. Dấu -- là giá trị không được công bố.}
+\end{table}
+
+\textit{Joint, with MINCO (Enhance)} rút ngắn chuyến bay 38--46\,\% so với Basic, tức 3--14 phút, và chỉ mất thêm 4--13~s để tính. Chọn viewpoint cùng lúc với tour làm chuyến bay ngắn đi 10--15\,\%, vì cả số viewpoint lẫn độ dài đường bay đều giảm. Trên Pipe, \textit{Joint, without MINCO} dùng 465 viewpoint và bay \num{2145}~m, còn Basic dùng 533 viewpoint và bay \num{2317}~m. Thời gian bay giảm 10\,\% trên Pipe, 15\,\% trên Christ và 12\,\% trên MBS, dù UAV vẫn dừng ở mỗi viewpoint. Đáng chú ý, mức này đạt được mà không cần ILP: dùng ILP ở pha 1 cũng rút ngắn chuyến bay gần chừng đó, nhưng mất hơn 60~s để tính và phủ ít hơn Basic (Bảng~\ref{tab:tour-results}b), trong khi \textit{Joint, without MINCO} chỉ cần 3--9~s và phủ nhiều hơn Basic.
+
+Quỹ đạo trơn rút ngắn thêm khoảng một phần ba thời gian bay: thời gian giảm từ \num{1988} xuống \num{1366}~s trên Pipe, từ 335 xuống 211~s trên Christ và từ \num{1530} xuống \num{1030}~s trên MBS. Số viewpoint tăng nhưng chuyến bay vẫn ngắn hơn, vì khi UAV không phải dừng, một viewpoint nằm gần đường bay gần như không tốn thời gian. Vì vậy, \textit{Joint, with MINCO (Enhance)} dùng nhiều viewpoint hơn Basic 8--16\,\% để nhìn thấy nhiều bề mặt hơn. Với $\theta_{\max} = 60^\circ$, độ phủ tăng từ \num{86.6} lên \num{87.6}\,\% trên Pipe, từ \num{97.7} lên \num{99.1}\,\% trên Christ và từ \num{95.3} lên \num{96.9}\,\% trên MBS.
+
+So với các phương pháp công bố, \textit{Joint, with MINCO (Enhance)} bay nhanh hơn SIP và HCPP trên cả ba mô hình, và nhanh hơn FC-Planner trên Christ và MBS. Chuyến bay của nó nhanh gấp \num{2.7}--\num{5.2} lần SIP và ngắn hơn HCPP 18--67\,\%. So với FC-Planner, nó ngắn hơn 45\,\% trên Christ (211~s so với 387~s) và 13\,\% trên MBS (\num{1030}~s so với \num{1179}~s), nhưng dài hơn 32\,\% trên Pipe (\num{1366}~s so với \num{1033}~s), vì cần 580 viewpoint thay vì 210 và đường bay dài gấp \num{1.6} lần. Độ phủ FC-method cao hơn FC-Planner trên Pipe và MBS, và thấp hơn \num{0.7} điểm phần trăm trên Christ.
+
+Về thời gian tính, kế hoạch nhanh hơn SIP hơn mười lần nhưng lâu hơn FC-Planner 4--14~s. Bước 5b thử hai triệu thay đổi, nên \textit{Joint, with MINCO (Enhance)} cần \num{4.4}--\num{15.5}~s để tính. Trong Bảng~I của FC-Planner~\cite{feng2024fcplanner}, SIP cần 62--235~s, HCPP cần \num{5.5}--\num{16.9}~s, tức gần bằng kế hoạch này, còn FC-Planner chỉ cần \num{0.5}--\num{1.6}~s. Vài giây tính thêm này đổi lấy nhiều phút bay, và kế hoạch chỉ phải tính một lần trước khi bay. Cộng cả thời gian tính lẫn thời gian bay, \textit{Joint, with MINCO (Enhance)} vẫn nhanh hơn Basic 37--45\,\%, và nhanh hơn FC-Planner 44\,\% trên Christ và 12\,\% trên MBS.
+
+\subsection{Smooth path and steady speed}
+
+Đường bay của \textit{Joint, with MINCO (Enhance)} dài hơn của \textit{Joint, without MINCO} mà chuyến bay vẫn nhanh hơn, nhờ hai thay đổi trong cách bay:
+\begin{itemize}
+  \item \emph{Đường bay trơn, ít chỗ rẽ gắt}: đường gấp khúc được thay bằng một đường cong đi đúng qua mọi viewpoint, nên UAV đổi hướng dần trong lúc bay thay cho dừng hẳn. Góc đổi hướng cũng nằm trong hàm mục tiêu của bước 5b, nên tìm kiếm tự tránh các tour nhiều chỗ rẽ gắt. So với Basic (Bảng~\ref{tab:turns}), số lần hướng bay đổi quá $60^\circ$ giảm từ 356 xuống 150 trên Pipe, từ 53 xuống 14 trên Christ và từ 276 xuống 101 trên MBS, theo median qua 30 seed.
+  \item \emph{Vận tốc ổn định}: khi dừng ở mỗi viewpoint, UAV liên tục tăng tốc rồi giảm về 0, nên vận tốc trung bình chỉ khoảng \num{1.1}~m/s; trên quỹ đạo MINCO, UAV chỉ bay chậm lại ở những chỗ rẽ gắt, nên đạt trung bình \num{1.7}--\num{1.8}~m/s khi giới hạn là 2~m/s.
+\end{itemize}
+
+Cả 90 chuyến bay của \textit{Joint, with MINCO (Enhance)}, gồm 30 seed trên mỗi mô hình, đều giữ đúng các giới hạn về vận tốc, gia tốc và tốc độ quay camera, và luôn cách công trình ít nhất \num{1.03}~m.
+
+Hình~\ref{fig:enhance-flight} vẽ hai chuyến bay của seed 1 trên Christ. Basic đi qua 89 viewpoint trong 397~s và dừng 15 lần chỉ trong 60~s đầu. \textit{Joint, with MINCO (Enhance)} đi qua 104 viewpoint trong 213~s và không dừng ở viewpoint nào.
+
+\begin{figure}[!t]
+\centering
+\generatedfigure[0.95\linewidth]{fig_enhance_flight}
+\caption{Chuyến bay của Basic và của Joint, with MINCO (Enhance) trên Christ, seed 1: đường bay và vận tốc trong 60~s đầu}
+\label{fig:enhance-flight}
+\end{figure}
+
+\subsection{Flights in RViz}
+
+Hình~\ref{fig:rviz-flights} chụp màn hình RViz lúc chuyến bay của seed 1 vừa kết thúc, chạy bằng hai lệnh ở Mục~\ref{sec:repro-rviz}. Đường bay của Basic gãy khúc ở mỗi viewpoint, còn đường bay của \textit{Joint, with MINCO (Enhance)} là một đường cong trơn. Chuyến bay ngắn đi gần 14 phút trên Pipe, 3 phút trên Christ và hơn 11 phút trên MBS, và phần bề mặt còn sót, tô màu đỏ, giảm trên cả ba mô hình.
+
+\begin{figure}[!t]
+\centering
+\makebox[0.495\linewidth]{\small\bfseries Basic}\hfill\makebox[0.495\linewidth]{\small\bfseries Joint, with MINCO (Enhance)}
+
+\vspace{3pt}
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_pipe_basic.jpg}
+\caption{Pipe: 538 viewpoint, 36:56, phủ \num{86.7}\,\%}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_pipe_enhance.jpg}
+\caption{Pipe: 595 viewpoint, 23:08, phủ \num{87.7}\,\%}
+\end{subfigure}
+
+\vspace{5pt}
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_christ_basic.jpg}
+\caption{Christ: 89 viewpoint, 6:36, phủ \num{97.7}\,\%}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_christ_enhance.jpg}
+\caption{Christ: 104 viewpoint, 3:33, phủ \num{99.1}\,\%}
+\end{subfigure}
+
+\vspace{5pt}
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_mbs_basic.jpg}
+\caption{MBS: 401 viewpoint, 28:36, phủ \num{95.4}\,\%}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_mbs_enhance.jpg}
+\caption{MBS: 430 viewpoint, 17:09, phủ \num{96.7}\,\%}
+\end{subfigure}
+
+\caption[Basic và Joint, with MINCO (Enhance) trong RViz]{Basic (trái) và Joint, with MINCO (Enhance) (phải) trong RViz, seed 1, lúc bay xong. Màu xanh là bề mặt đã phủ, màu đỏ là phần còn sót, đường trắng là đường đã bay. Dưới mỗi ảnh là số viewpoint, thời gian bay (phút:giây) và độ phủ với $\theta_{\max} = 60^\circ$}
+\label{fig:rviz-flights}
+\end{figure}
+
+\section{Fixed Camera on Simulated Buildings}
+\label{sec:sim-camera}
+
+Ở các mục trước, camera gắn trên gimbal nên chọn được góc ngẩng, và chụp được từ khoảng cách tới 8--11~m. Mục này xét trường hợp khó hơn: camera độ sâu OAK-D Lite gắn cứng trên UAV, luôn chúi xuống $15^\circ$ và chỉ đo được trong 6~m. Hai câu hỏi cần trả lời là phương pháp đề xuất, không có ba bước thêm ở trên, còn phủ được bao nhiêu với camera này, và phần không phủ được là do đâu.
+
+Ba công trình là ba tòa nhà được dựng cho mô phỏng Gazebo. Các tour chỉ được lập, chưa được bay trong mô phỏng (Mục~\ref{sec:limitations}). Cấu hình như sau:
+\begin{itemize}
+  \item \emph{Camera}: OAK-D Lite gắn cứng, trường nhìn $73^\circ \times 58^\circ$, khoảng đo \num{0.4}--6~m, góc ngẩng cố định $\varphi_0 = -15^\circ$; viewpoint chỉ có bốn bậc tự do.
+  \item \emph{Tham số thu nhỏ theo tầm đo}: khoảng cách an toàn $r_{\text{safe}} = 2$~m, khoảng lấy mẫu $[3;\ \num{5.4}]$~m, cỡ mảnh $r = 2$~m, mặt đất $z_g = 0$, điểm cất cánh $(0, 0, 0)$.
+  \item \emph{Lấy mẫu cho camera gắn cứng}: nếu camera lùi theo trục quang, tia tới một mái nằm ngang chỉ dốc $15^\circ$, tức góc tới là $75^\circ > \theta_{\max}$, nên mái không bao giờ được nhìn thấy. Vì vậy, camera lùi theo một tia kẹp trong dải của trường nhìn dọc (Mục~\ref{sec:sampling}).
+\end{itemize}
+
+Trong Bảng~\ref{tab:sim-camera}, bốn dòng sau cho biết vì sao một phần bề mặt không phủ được:
+\begin{itemize}
+  \item \emph{Cells beyond the Incidence Limit}: phần ô bề mặt mà camera này không bao giờ phủ được, dù bay ở đâu. Tia cao nhất của camera chỉ ngẩng tới $-15^\circ + 29^\circ = 14^\circ$; do đó, một ô có pháp tuyến dốc xuống quá $74^\circ$ so với phương ngang, như mặt dưới của mái hiên, luôn bị nhìn với góc tới lớn hơn $74^\circ - 14^\circ = 60^\circ$.
+  \item \emph{Draws Rejected}: phần lần thử của bước lấy mẫu bị loại, chia theo lý do. Mỗi lần thử được kiểm tra theo thứ tự sau và bị loại ở điều kiện đầu tiên không đạt:
+  \begin{itemize}
+    \item \emph{Clearance}: vị trí cách bề mặt dưới $r_{\text{safe}}$ hoặc thấp hơn $z_g + h_{\text{safe}}$.
+    \item \emph{Reachability}: vị trí không bay tới được từ $v_0$.
+    \item \emph{Visibility}: viewpoint không nhìn thấy mảnh sinh ra nó.
+  \end{itemize}
+\end{itemize}
+
+Độ phủ khác nhau nhiều giữa ba tòa nhà: kế hoạch phủ được 84\,\% tòa nhà 2 và 72\,\% tòa nhà 3, nhưng chỉ 50\,\% tòa nhà 1. Phần không phủ được chủ yếu do không có chỗ đặt camera. Các ô vượt giới hạn góc tới chỉ chiếm \num{2.8}--\num{5.4}\,\%, còn phần thiếu phần lớn là những mảnh không có viewpoint nào nhìn thấy: ở tòa nhà 1, chỉ 56\,\% số mảnh là phủ được (Coverable Patches). Lý do chính khiến không có chỗ đặt camera là Clearance, chiếm 76\,\% số lần thử ở tòa nhà 1 và ít nhất một nửa ở hai tòa nhà kia. Với tầm đo 6~m, camera chỉ được đặt cách mảnh 3--\num{5.4}~m, nên vị trí lùi ra từ một mảnh dễ rơi vào chỗ cách một bề mặt khác dưới $r_{\text{safe}}$ hoặc quá gần mặt đất.
+
+\begin{table}[H]
+\centering
+\caption[Phương pháp đề xuất với camera gắn cứng trên ba tòa nhà mô phỏng]{Phương pháp đề xuất với camera gắn cứng trên ba tòa nhà mô phỏng, $\gamma = 30^\circ$, $r = 2$~m: median qua ba seed 1001--1003, greedy với NN + 2-opt}
+\label{tab:sim-camera}
+\generatedtable{table_sim_camera}
+\end{table}
+
+Hình~\ref{fig:rviz-buildings} là \textit{Joint, with MINCO (Enhance)} của seed 1 trên ba tòa nhà, với cùng camera. Mức cải thiện của phần mở rộng phụ thuộc vào bề mặt:
+\begin{itemize}
+  \item \emph{Tòa nhà 2 và tòa nhà 3}: bề mặt gồm các mặt lớn, ít chi tiết nhỏ. Kế hoạch phủ được 90\,\% và 79\,\%, so với 84\,\% và 72\,\% khi không có ba bước thêm (Bảng~\ref{tab:sim-camera}, đo trên các seed khác).
+  \item \emph{Tòa nhà 1}: bề mặt đầy chi tiết nhỏ và gồ ghề. Kế hoạch dùng tới \num{1400} viewpoint và bay gần 38 phút, nhưng chỉ phủ được 53\,\%, gần bằng mức 50\,\% khi không có ba bước thêm. Tìm kiếm gộp chỉ chọn trong các viewpoint đã lấy mẫu, nên không bù được cho những mảnh không có viewpoint nào nhìn thấy. Hạn chế này được bàn ở Mục~\ref{sec:rough-surfaces}.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_building1.jpg}
+\caption[]{Tòa nhà 1 \\ \num{1400} viewpoint, 37:58, phủ \num{52.6}\,\%}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_building2.jpg}
+\caption[]{Tòa nhà 2 \\ \num{1109} viewpoint, 33:20, phủ \num{90.1}\,\%}
+\end{subfigure}
+
+\vspace{5pt}
+\begin{subfigure}[t]{0.495\linewidth}
+\includegraphics[width=\linewidth]{figures/rviz_building3.jpg}
+\caption[]{Tòa nhà 3 \\ 762 viewpoint, 22:24, phủ \num{79.3}\,\%}
+\end{subfigure}
+\caption[Joint, with MINCO (Enhance) trên ba tòa nhà mô phỏng]{Joint, with MINCO (Enhance) trên ba tòa nhà mô phỏng, seed 1. Ảnh chụp giữa chuyến bay: màu xanh là phần đã phủ, màu xám là phần chưa chụp tới, đường trắng là đường đã bay, đường xanh nhạt là đường còn lại. Số liệu dưới mỗi ảnh là của cả chuyến bay}
+\label{fig:rviz-buildings}
+\end{figure}

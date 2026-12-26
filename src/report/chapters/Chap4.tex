@@ -1,0 +1,494 @@
+% =============================================================================
+% CHAPTER 4: ALGORITHM ANALYSIS
+% Rubric "Analysis and design" (part 2): correctness, completeness,
+% approximation bounds with proofs, the error of the two-phase split,
+% complexity tied to the data structures, the plan of the measurements.
+% =============================================================================
+
+Chương này chứng minh tính đúng của từng bước ở Chương~\ref{chap:design}, xác định các bảo đảm về tính đầy đủ và tính tối ưu, chứng minh cận xấp xỉ của hai pha và sai số của cách tách hai pha, rồi phân tích độ phức tạp theo cấu trúc dữ liệu. Các chứng minh xấp xỉ theo cách trình bày trong~\cite{vazirani2001approximation,williamson2011design}.
+
+\section{Correctness}
+\label{sec:correctness}
+
+\subsection{Set cover}
+
+\begin{proposition}
+\label{prop:greedy-valid}
+Thuật toán~\ref{alg:greedy} dừng sau không quá $|\Pstar|$ vòng lặp và trả về một tập phủ của $\Pstar$ không chứa viewpoint nào hai lần, với mọi quy tắc tie-breaking.
+\end{proposition}
+\begin{proof}
+Ta chứng minh bất biến $U = \Pstar \setminus \bigcup_{j \in S} \cover(j)$ ở đầu mỗi vòng. Bất biến đúng khi khởi tạo vì $S = \emptyset$ và $U = \Pstar$; mỗi vòng thêm $j^\star$ vào $S$ và bỏ $\cover(j^\star)$ khỏi $U$, nên bất biến được giữ.
+
+Tiếp theo, mỗi vòng đều có tiến triển. Thật vậy, khi $U \ne \emptyset$, lấy $p_i \in U$. Vì $p_i \in \Pstar$, có $j$ với $A_{ij} = 1$, nên gain lớn nhất ít nhất là 1. Theo bất biến, mọi $j \in S$ có gain 0, nên $j^\star \notin S$ và $|U|$ giảm ít nhất 1. Do đó vòng lặp dừng sau không quá $|\Pstar|$ vòng với $U = \emptyset$, và theo bất biến, $S$ phủ $\Pstar$.
+\end{proof}
+
+\begin{proposition}[Lazy greedy chọn giống naive greedy]
+\label{prop:lazy}
+Gọi $g_j = |\cover(j) \cap U|$ là gain hiện tại của viewpoint $j$. Ở mỗi vòng, lazy greedy chọn đúng viewpoint mà Thuật toán~\ref{alg:greedy} chọn, tức phần tử lớn nhất theo thứ tự từ điển của khóa $(g_j, -j)$.
+\end{proposition}
+\begin{proof}
+Lấy phần tử đỉnh $j$ ra, tính lại $g_j$, và gọi $t$ là phần tử đỉnh mới của heap. Vì $U$ chỉ nhỏ đi nên $g_j$ không tăng; khóa $(g'_j, -j)$ trong heap được tính trước đó, nên $(g'_j, -j) \ge (g_j, -j)$, tức khóa lưu luôn là cận trên của khóa thật.
+
+Xét trường hợp $(g_j, -j) \ge (g'_t, -t)$. Với mọi $l$ còn trong heap, $(g_l, -l) \le (g'_l, -l) \le (g'_t, -t) \le (g_j, -j)$, trong đó bất đẳng thức ở giữa là tính chất của max-heap. Vậy $j$ lớn nhất theo khóa thật; các chỉ số khác nhau nên phần tử này duy nhất và trùng với lựa chọn của Thuật toán~\ref{alg:greedy}, và lazy greedy nhận $j$. Ngược lại, nếu $(g_j, -j) < (g'_t, -t)$ thì viewpoint $j$ được đẩy lại với khóa mới. Trước đó $j$ ở đỉnh nên $(g'_j, -j) \ge (g'_t, -t)$, suy ra $g_j \le g'_j - 1$.
+
+Như vậy, mỗi lần đẩy lại làm gain lưu của một phần tử giảm ít nhất 1. Gain là số nguyên không âm, nên mỗi vòng kết thúc ở trường hợp thứ nhất sau hữu hạn lần đẩy lại.
+\end{proof}
+
+\begin{proposition}[Greedy với bucket queue]
+\label{prop:bucket}
+Ở mỗi vòng, Thuật toán~\ref{alg:bucket} chọn một viewpoint có gain lớn nhất trong các viewpoint chưa được chọn. Do đó thuật toán trả về một tập phủ của $\Pstar$ và thỏa cận của Định lý~\ref{thm:greedy}. Thời gian chạy và bộ nhớ đều là $O(\nnz + N + \Delta)$.
+\end{proposition}
+\begin{proof}
+Ta dùng bất biến sau ở đầu mỗi vòng ngoài: (i) với mọi $j \notin S$, $g_j = |\cover(j) \cap U|$ và $j$ nằm trong danh sách $B[g_j]$; (ii) $B[g] = \emptyset$ với mọi $g > \mathit{top}$. Khi khởi tạo, $U = \Pstar \supseteq \cover(j)$ nên (i) đúng, và $g_j \le \Delta = \mathit{top}$ nên (ii) đúng. Vòng lặp hạ $\mathit{top}$ dừng ở chỉ số lớn nhất có danh sách khác rỗng, nên theo (i) và (ii), $j^\star$ có gain lớn nhất ngoài $S$.
+
+Bất biến (i) được giữ vì khi mảnh $i$ rời $U$, $|\cover(j) \cap U|$ giảm đúng 1 với mọi $j \in \mathit{seen}(i)$ và không đổi với các $j$ khác, trong khi vòng lặp trong cập nhật đúng các $j \in \mathit{seen}(i) \setminus S$. Bất biến (ii) được giữ vì gain chỉ giảm, nên không danh sách nào có chỉ số lớn hơn $\mathit{top}$ nhận thêm phần tử. Viewpoint được chọn luôn có gain lớn nhất, nên Mệnh đề~\ref{prop:greedy-valid} và Định lý~\ref{thm:greedy} áp dụng nguyên vẹn.
+
+Về thời gian, khởi tạo mất $O(\nnz + N + \Delta)$, và $\mathit{top}$ chỉ giảm, tổng cộng không quá $\Delta$ lần. Mỗi mảnh rời $U$ đúng một lần, khi đó hàng $\mathit{seen}(i)$ được duyệt với chi phí $O(1)$ cho mỗi phần tử vì xóa và chèn trên danh sách liên kết đôi mất $O(1)$; tổng cộng là $\sum_i |\mathit{seen}(i)| = \nnz$. Việc duyệt $\cover(j^\star)$ của các viewpoint được chọn tốn không quá $\nnz$. Về bộ nhớ, thuật toán giữ hai dạng CSC và CSR của $A$, mảng gain, hai con trỏ cho mỗi viewpoint và $\Delta + 1$ đầu danh sách.
+\end{proof}
+
+\begin{proposition}[Pruning]
+\label{prop:prune}
+Bước pruning trả về một tập phủ tối tiểu của $\Pstar$, tức không tập con thực sự nào của nó còn phủ $\Pstar$.
+\end{proposition}
+\begin{proof}
+Gọi $\mathrm{cnt}(i)$ là số viewpoint của $S$ hiện tại nhìn thấy mảnh $p_i$. Viewpoint $j$ chỉ bị loại khi mọi $p_i \in \cover(j)$ có $\mathrm{cnt}(i) \ge 2$, nên sau khi loại, mọi mảnh vẫn có $\mathrm{cnt}(i) \ge 1$, tức tập thu được vẫn là tập phủ. Mặt khác, nếu $j$ được giữ thì lúc xét $j$ có $p_i \in \cover(j)$ với $\mathrm{cnt}(i) = 1$. Về sau $S$ chỉ nhỏ đi và $j$ không bị xét lại, nên $j$ vẫn là viewpoint duy nhất của tập trả về nhìn thấy $p_i$; nói cách khác, mỗi viewpoint được giữ đều cần thiết. Giả sử $S' \subsetneq S$ phủ $\Pstar$ và lấy $j \in S \setminus S'$; khi đó $S \setminus \{j\} \supseteq S'$ cũng phủ $\Pstar$, trái với tính cần thiết của $j$. Vậy $S$ là tập phủ tối tiểu.
+\end{proof}
+
+\subsection{Occlusion test and flight paths}
+
+\begin{proposition}[Kiểm tra che khuất]
+\label{prop:dda}
+Gọi $\mathcal{N}_\delta(\mathbf{g})$ là tập các ô cách ô đích $\mathbf{g}$ không quá $\delta$ ô theo chuẩn Chebyshev. Thuật toán~\ref{alg:dda} trả về \textbf{true} khi và chỉ khi đoạn thẳng từ $\mathbf{x}$ tới $\mathbf{c}$ đi qua một ô của $C$ nằm ngoài $\mathcal{N}_\delta(\mathbf{g})$, tức khi và chỉ khi (R4) bị vi phạm. Ngoại lệ duy nhất là trường hợp suy biến, khi đoạn thẳng đi đúng qua cạnh hoặc đỉnh chung của các ô.
+\end{proposition}
+\begin{proof}
+DDA duyệt đúng các ô mà đoạn thẳng cắt qua, theo tham số $t$ tăng dần~\cite{amanatides1987fast}. Tọa độ theo trục $a$ là hàm affine của $t$, đi từ $x_a$ tới $c_a$, nên $u_a$ thay đổi đơn điệu tới $g_a$ mà không vượt quá $g_a$. Do đó $|u_a - g_a|$ và $\lVert \mathbf{u} - \mathbf{g} \rVert_\infty$ không tăng theo $t$, tức khoảng cách tới ô đích không tăng dọc theo tia.
+
+Hệ quả là mọi ô ngoài $\mathcal{N}_\delta(\mathbf{g})$ được duyệt trước mọi ô trong $\mathcal{N}_\delta(\mathbf{g})$. Vòng lặp kiểm tra đúng các ô ngoài và dừng ở ô đầu tiên thuộc $\mathcal{N}_\delta(\mathbf{g})$; ô này tồn tại vì ô cuối là $\mathbf{g}$. Riêng trong trường hợp suy biến, DDA chỉ đi qua một trong các ô chung cạnh; với vị trí camera lấy từ phân phối liên tục, trường hợp này có xác suất 0.
+\end{proof}
+
+\begin{proposition}[Cạnh của lưới thô không cắt bề mặt]
+\label{prop:grid-safe}
+Gọi $g$ là cạnh lưới thô và $\rho$ là cạnh ô mịn. Nếu $r_{\text{path}} \ge \frac{\sqrt3}{2}(g + \rho)$, đoạn thẳng nối tâm hai ô trống kề nhau (một trong 26 láng giềng) không đi vào phần trong của ô nào của $C$. Khi có mặt đất, đoạn thẳng đó không xuống dưới mặt phẳng $z = z_g + r_{\text{path}}$.
+\end{proposition}
+\begin{proof}
+Gọi $\mathbf{a}, \mathbf{b}$ là tâm hai ô trống kề nhau. Ta có $\lVert \mathbf{a} - \mathbf{b} \rVert \le \sqrt3\, g$, nên mọi điểm $\mathbf{y} \in [\mathbf{a}, \mathbf{b}]$ cách đầu mút gần nó hơn, ký hiệu $\mathbf{e}$, không quá $\frac{\sqrt3}{2} g$. Giả sử $\mathbf{y}$ nằm trong phần trong của ô tâm $\mathbf{c}$ của $C$. Khi đó $\lVert \mathbf{y} - \mathbf{c} \rVert < \frac{\sqrt3}{2}\rho$, tức nửa đường chéo của ô. Theo bất đẳng thức tam giác, $\lVert \mathbf{e} - \mathbf{c} \rVert < \frac{\sqrt3}{2}(g + \rho) \le r_{\text{path}}$, trái với việc $\mathbf{e}$ là tâm ô trống. Đối với mặt đất, tọa độ $z$ là hàm affine dọc đoạn thẳng và hai đầu mút có $z \ge z_g + r_{\text{path}}$, nên mọi điểm của đoạn cũng vậy.
+\end{proof}
+
+\begin{corollary}
+\label{cor:repaired-path}
+Mọi cạnh bị chắn của tour có một đường bay thay thế (Mục~\ref{sec:distance}). Trừ trường hợp suy biến của DDA, đường này không đi qua ô nào của $C$ và không xuống dưới mặt đất.
+\end{corollary}
+\begin{proof}
+Với mọi mô hình, $g = 1$~m, $\rho = \num{0.1}$~m và $r_{\text{safe}} \ge r_{\text{path}} + 1$~m: Pipe không có mặt đất và dùng $r_{\text{path}} = 2$~m, $r_{\text{safe}} = 3$~m; các mô hình còn lại dùng $r_{\text{path}} = 1$~m, $r_{\text{safe}} \ge 2$~m và $h_{\text{safe}} = \num{1.5}$~m.
+
+Trước hết, ô thô chứa viewpoint là ô trống. Thật vậy, gọi $\mathbf{u}$ là tâm ô thô chứa viewpoint $\mathbf{x}$, nên $\lVert \mathbf{x} - \mathbf{u} \rVert \le \frac{\sqrt3}{2} g < \num{0.87}$~m. Viewpoint hợp lệ cách tâm mọi ô của $C$ ít nhất $r_{\text{safe}} \ge r_{\text{path}} + 1$~m, nên $\mathbf{u}$ cách chúng hơn $r_{\text{path}} + \num{0.13}$~m. Khi có mặt đất, $z(\mathbf{u}) \ge z(\mathbf{x}) - \frac{g}{2} \ge z_g + r_{\text{path}}$. Hơn nữa, viewpoint nối thẳng được tới ô đó: mọi điểm của đoạn từ $\mathbf{x}$ tới $\mathbf{u}$ cách tâm mọi ô của $C$ hơn \num{1.13}~m, lớn hơn nửa đường chéo $\frac{\sqrt3}{2}\rho < \num{0.09}$~m của ô, nên đoạn này không bị chắn.
+
+Tiếp theo, viewpoint chỉ được nhận khi ô của nó cùng thành phần liên thông với ô của $v_0$ (Mục~\ref{sec:sampling}). Do đó, hai đầu mút của mọi cạnh tour thuộc cùng một thành phần, và A* tìm được đường giữa hai ô của chúng. Cuối cùng, đường tìm được là an toàn. Hai đoạn nối được kiểm tra bằng DDA trên mọi ô chúng đi qua, tức Mệnh đề~\ref{prop:dda} với vùng bỏ qua rỗng, và có đầu mút phía trên mặt đất. Mỗi cạnh của đường trên lưới nối hai ô trống kề nhau, nên an toàn theo Mệnh đề~\ref{prop:grid-safe}, vì $r_{\text{path}} \ge \frac{\sqrt3}{2}(g + \rho) \approx \num{0.953}$~m.
+\end{proof}
+
+\subsection{Tour solvers}
+
+\begin{proposition}[2-opt dừng tại một tối ưu địa phương]
+\label{prop:twoopt}
+Thuật toán~\ref{alg:twoopt} thực hiện không quá $L_{\text{init}}/\varepsilon$ bước cải thiện, với $L_{\text{init}}$ là độ dài tour ban đầu. Tour trả về giữ $v_0$ ở vị trí đầu và là một tối ưu địa phương: không còn cặp cạnh không kề nhau nào mà phép đổi làm tour ngắn đi quá $\varepsilon$.
+\end{proposition}
+\begin{proof}
+Đảo $\mathit{tour}[i+1..j]$ thay $(a,b), (c,e)$ bằng $(a,c), (b,e)$ và giữ các cạnh khác; đoạn bị đảo giữ độ dài vì $d$ đối xứng. Như vậy độ dài tour giảm đúng $d(a,b) + d(c,e) - d(a,c) - d(b,e) > \varepsilon$ sau mỗi bước. Độ dài tour không âm, nên có không quá $L_{\text{init}}/\varepsilon$ bước cải thiện và không quá $L_{\text{init}}/\varepsilon + 1$ lượt.
+
+Để thấy thuật toán duyệt đủ, lưu ý cạnh $i$ là $(\mathit{tour}[i], \mathit{tour}[i+1])$ và cạnh $k-1$ là $(\mathit{tour}[k-1], \mathit{tour}[0])$; hai cạnh $i < j$ kề nhau khi và chỉ khi $j = i + 1$ hoặc $(i, j) = (0, k-1)$. Do đó, hai vòng lặp duyệt đúng mọi cặp cạnh không kề nhau, và lượt cuối không có bước cải thiện nào chính là điều kiện tối ưu địa phương. Cuối cùng, phép đảo chỉ tác động lên các vị trí từ $i + 1 \ge 1$, nên $v_0$ được giữ ở vị trí đầu.
+\end{proof}
+
+\begin{proposition}[Held--Karp]
+\label{prop:held-karp}
+Đánh số các đỉnh của tour từ $0$ tới $k-1$, với $0$ là $v_0$. Với $T \subseteq \{1, \dots, k-1\}$ khác rỗng và $v \in T$, gọi $D(T, v)$ là độ dài nhỏ nhất của một đường đi xuất phát từ $0$, đi qua mỗi đỉnh của $T$ đúng một lần, không qua đỉnh nào khác, và kết thúc tại $v$. Khi đó $D(\{v\}, v) = d(0, v)$,
+\begin{gather*}
+  D(T, v) = \min_{u \in T \setminus \{v\}} \big( D(T \setminus \{v\}, u) + d(u, v) \big) \quad \text{khi } |T| \ge 2, \\
+  \OPT_{\mathrm{TSP}} = \min_{1 \le v \le k-1} \big( D(\{1, \dots, k-1\}, v) + d(v, 0) \big).
+\end{gather*}
+
+Bảng quy hoạch động có $2^{k-1}(k-1)$ ô, mỗi ô tính trong $O(k)$, nên thuật toán mất thời gian $O(2^k k^2)$ và bộ nhớ $O(2^k k)$.
+\end{proposition}
+\begin{proof}
+Trên một đường đi tối ưu ứng với $D(T, v)$, gọi $u$ là đỉnh ngay trước $v$. Phần từ $0$ tới $u$ đi qua đúng các đỉnh của $T \setminus \{v\}$, nên dài ít nhất $D(T \setminus \{v\}, u)$; điều này cho chiều $\ge$ của công thức truy hồi. Ngược lại, với mọi $u \in T \setminus \{v\}$, ghép một đường đi tối ưu ứng với $D(T \setminus \{v\}, u)$ với cạnh $(u, v)$ được một đường đi hợp lệ ứng với $(T, v)$, nên chiều $\le$ cũng đúng. Công thức của $\OPT_{\mathrm{TSP}}$ có được bằng cùng lập luận cho đỉnh cuối cùng trước khi trở về $0$. Về thứ tự tính, các tập con được duyệt theo mặt nạ bit tăng dần; $T \setminus \{v\}$ có mặt nạ nhỏ hơn $T$, nên mỗi ô được tính sau mọi ô mà nó phụ thuộc.
+\end{proof}
+
+Với $k \le 20$, bảng có $2^{19} \cdot 19 \approx \num{9.96e6}$ ô. Mỗi ô gồm một số thực 8 byte và chỉ số đỉnh liền trước 1 byte, tổng cộng khoảng 90~MB.
+
+\begin{proposition}[DFJ với sinh ràng buộc cắt]
+\label{prop:dfj}
+Gọi $x_e \in \{0,1\}$ là biến của mỗi cạnh vô hướng của đồ thị đầy đủ trên $k \ge 4$ đỉnh. Mỗi vòng của bộ giải DFJ giải bài toán tối thiểu $\sum_e d_e x_e$ với ràng buộc bậc $\sum_{e \ni v} x_e = 2$ tại mỗi đỉnh và các ràng buộc cắt $\sum_{e \in \delta(W)} x_e \ge 2$ đã thêm, trong đó $\delta(W)$ là tập cạnh có đúng một đầu mút trong $W$. Khi đó:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Giá trị tối ưu của mỗi vòng không lớn hơn $\OPT_{\mathrm{TSP}}$.
+  \item Nếu nghiệm tối ưu của một vòng chỉ gồm một chu trình, nghiệm đó là một tour tối ưu.
+  \item Bộ giải dừng sau hữu hạn vòng.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Vectơ chỉ thị của một tour có bậc 2 tại mọi đỉnh và cắt mỗi tập $\emptyset \ne W \ne V$ một số chẵn lần, ít nhất 2, nên thỏa mọi ràng buộc của mỗi vòng. Vậy giá trị tối ưu của vòng không lớn hơn $\OPT_{\mathrm{TSP}}$, tức (a) đúng. Để chứng minh (b), lưu ý một vectơ $0$--$1$ có bậc 2 tại mọi đỉnh là hợp rời rạc của các chu trình. Nếu chỉ có một chu trình, đó là một tour có độ dài bằng giá trị tối ưu của vòng, nên tối ưu theo (a).
+
+Đối với (c), nếu nghiệm có ít nhất hai chu trình, mỗi chu trình $W$ có $\sum_{e \in \delta(W)} x_e = 0 < 2$, nên ràng buộc cắt thêm cho $W$ bị nghiệm hiện tại vi phạm và chưa có trong mô hình. Khi chỉ có hai chu trình, hai ràng buộc trùng nhau vì $\delta(W) = \delta(V \setminus W)$. Mỗi ràng buộc được thêm nhiều nhất một lần và có không quá $2^{k-1} - 1$ ràng buộc khác nhau, nên số vòng hữu hạn.
+\end{proof}
+
+Với $k \le 3$, mọi thứ tự cho cùng một chu trình. Mỗi vòng được giải với dung sai tương đối $10^{-6}$ của MIP gap, nên ``tối ưu'' được hiểu theo dung sai này. Khi hết thời gian giữa một vòng, cận đối ngẫu của vòng đó vẫn là cận dưới của $\OPT_{\mathrm{TSP}}$ theo (a).
+
+\section{Completeness and Optimality Guarantees}
+\label{sec:completeness}
+
+Bảo đảm về độ phủ và tính tối ưu của phương pháp đề xuất phụ thuộc vào tập dùng để so sánh:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+  \item \emph{So với $\Pstar$}: mọi bộ giải set cover trả về tập phủ của $\Pstar$ (Mệnh đề~\ref{prop:greedy-valid}, \ref{prop:bucket}, \ref{prop:prune}). ILP cho $|S|$ tối ưu trên $V$ khi bộ giải chứng minh được tối ưu, nếu không thì kèm MIP gap.
+  \item \emph{So với các mảnh phủ được bởi phân phối lấy mẫu}: tập $\Pstar$ là ngẫu nhiên; Mệnh đề~\ref{prop:sampling-complete} chặn xác suất một mảnh phủ được bị bỏ sót.
+  \item \emph{So với không gian viewpoint liên tục}: mọi tập phủ chọn từ $V$ cũng là tập phủ trong không gian liên tục, nên $\OPT$ trên $V$ là cận trên, không phải cận dưới, của số viewpoint tối ưu trong không gian liên tục. Do đó, mọi optimality gap trong đồ án đều được tính so với $V$.
+  \item \emph{So với từng ô voxel}: theo giả định (G1), một mảnh được xem là phủ khi điểm đại diện của nó được nhìn thấy. Không có bảo đảm cho từng ô voxel, và độ phủ trên các ô voxel được đo ở Chương~\ref{chap:experiments}.
+\end{enumerate}
+
+\begin{proposition}[Tính đầy đủ theo xác suất của bước lấy mẫu]
+\label{prop:sampling-complete}
+Giả sử $\eta \ge 1$ và bước lấy mẫu dùng normal-offset với seeding, mỗi mảnh được thử $T$ lần (Thuật toán~\ref{alg:sampling}). Với mỗi mảnh $p_i$, gọi $\mu_i$ là xác suất để một lần gọi \textnormal{\textsc{NormalOffset}}$(p_i)$ trả về một viewpoint hợp lệ nhìn thấy $p_i$. Coi đầu ra của bộ sinh số giả ngẫu nhiên là một dãy biến ngẫu nhiên độc lập, phân phối đều. Khi đó:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Với mọi mảnh $p_i$, $\Pr[p_i \notin \Pstar] \le (1 - \mu_i)^T$.
+  \item Đặt $P^{\circ} = \{p_i : \mu_i > 0\}$ và $\mu = \min_{p_i \in P^{\circ}} \mu_i$. Khi đó
+  \[
+    \Pr[P^{\circ} \not\subseteq \Pstar] \le |P^{\circ}|\,(1 - \mu)^T \le m\, e^{-\mu T}.
+  \]
+  \item Với mọi $\beta \in (0,1)$, nếu $T \ge \mu^{-1} \ln(m/\beta)$ thì mọi mảnh của $P^{\circ}$ thuộc $\Pstar$ với xác suất ít nhất $1 - \beta$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Trước hết, mọi mảnh đều được seeding. Số viewpoint mục tiêu là $\eta m \ge m$, và lượt seeding thêm nhiều nhất một viewpoint cho mỗi mảnh, nên trước mảnh thứ $t$ của hoán vị, $|V| \le t - 1 < m$, và điều kiện dừng sớm không xảy ra. Lượt seeding dùng không quá $mT$ lần thử, nên giới hạn $(\eta m + m)\,T$ không cắt ngang nó. Hơn nữa, điều kiện nhận một viewpoint chỉ phụ thuộc $C$, $v_0$, $p_i$ và các số ngẫu nhiên của lần thử đó, còn lưới thô dùng để xét khả năng bay tới được dựng xong trước khi lấy mẫu. Vì vậy, mỗi lần thử cho $p_i$ thành công với xác suất $\mu_i$, độc lập với các lần khác.
+
+Từ đó, cả $T$ lần đều thất bại với xác suất $(1 - \mu_i)^T$. Nếu có lần thành công, viewpoint được nhận nhìn thấy $p_i$, tức $p_i \in \Pstar$, còn lượt lấy mẫu bổ sung chỉ làm $\Pstar$ lớn thêm; điều này chứng minh (a). Ý (b) suy ra từ bất đẳng thức hợp (union bound), vốn không cần độc lập giữa các mảnh, cùng với $|P^\circ| \le m$ và $1 - \mu \le e^{-\mu}$. Cuối cùng, $m\,e^{-\mu T} \le \beta$ khi và chỉ khi $T \ge \mu^{-1} \ln(m/\beta)$, nên (c) đúng.
+\end{proof}
+
+Mệnh đề~\ref{prop:sampling-complete} dẫn tới các hệ quả sau:
+\begin{itemize}
+  \item Mảnh quay vào lòng kín của công trình có $\mu_i = 0$, vì không vị trí nào trong đó bay tới được từ $v_0$. Các mảnh này nằm ngoài $P^{\circ}$ và không thể được phủ.
+  \item Mảnh dễ bị bỏ sót là mảnh có $\mu_i$ nhỏ: chỉ nhìn thấy từ một miền hướng hẹp, hoặc nằm sâu giữa các cấu trúc khác. Với $T = 8$, mảnh có $\mu_i \ge \num{0.5}$ bị bỏ sót với xác suất không quá $2^{-8} \approx \num{0.0039}$, còn mảnh có $\mu_i = \num{0.1}$ bị bỏ sót với xác suất tới $\num{0.9}^8 \approx \num{0.43}$. Vì vậy, góc nón $\gamma$, đại lượng quyết định $\mu_i$ của các mảnh khó, được hiệu chỉnh trên số liệu (Mục~\ref{sec:calibration}).
+  \item Mệnh đề không áp dụng khi $\eta < 1$, như cấu hình $\eta = \num{0.5}$ của ablation A2, vì lượt seeding dừng trước khi xét hết các mảnh.
+  \item Mệnh đề không áp dụng cho uniform shell. Chiến lược này không có seeding, và xác suất nhìn thấy một mảnh cụ thể tỉ lệ với thể tích của miền vị trí nhìn thấy mảnh đó, có thể rất nhỏ. Ablation A1 đo hệ quả của khác biệt này.
+\end{itemize}
+
+\section{Approximation Bounds for Phase 1}
+\label{sec:sc-bounds}
+
+Bài toán đối ngẫu của LP nới lỏng của~\eqref{eq:ilp} là
+\begin{equation}
+\label{eq:dual}
+\max_{y \ge 0} \ \sum_{p_i \in \Pstar} y_i \qquad \text{với ràng buộc} \qquad \sum_{p_i \in \Pstar} A_{ij}\, y_i \le 1 \quad \forall\, j = 1, \dots, N.
+\end{equation}
+
+Ràng buộc $x_j \le 1$ bỏ được khỏi LP mà không đổi giá trị tối ưu, vì giảm một $x_j > 1$ xuống 1 vẫn giữ mọi ràng buộc phủ. Với mọi nghiệm khả thi $x$ của LP và $y$ của~\eqref{eq:dual}, ta có đối ngẫu yếu
+\begin{equation}
+\label{eq:weak-duality}
+\sum_{i} y_i \le \sum_{i} y_i \sum_{j} A_{ij} x_j = \sum_{j} x_j \sum_{i} A_{ij} y_i \le \sum_{j} x_j .
+\end{equation}
+
+Bất đẳng thức thứ nhất dùng ràng buộc phủ và $y \ge 0$, bất đẳng thức thứ hai dùng ràng buộc của~\eqref{eq:dual} và $x \ge 0$. Do đó, mọi nghiệm khả thi của~\eqref{eq:dual} cho một cận dưới của $\OPT_{\mathrm{LP}}$.
+
+\begin{theorem}[\cite{johnson1974approximation,lovasz1975ratio,chvatal1979greedy}]
+\label{thm:greedy}
+Gọi $S$ là tập phủ trả về bởi một thuật toán chọn ở mỗi vòng một viewpoint có gain lớn nhất, với quy tắc tie-breaking bất kỳ. Khi đó
+\[
+  |S| \le H(\Delta)\, \OPT_{\mathrm{LP}} \le H(\Delta)\, \OPT, \qquad H(\Delta) = \sum_{t=1}^{\Delta} \frac{1}{t} \le \ln \Delta + 1 .
+\]
+
+Vì $\Delta \le |\Pstar|$, cận này kéo theo $|S| \le H(|\Pstar|)\,\OPT \le (\ln |\Pstar| + 1)\,\OPT$. Cận vẫn đúng sau bước pruning.
+\end{theorem}
+\begin{proof}
+Ta gán giá cho các mảnh như sau: khi một viewpoint phủ thêm $g \ge 1$ mảnh mới, chi phí 1 của nó được chia đều, mỗi mảnh nhận giá $1/g$. Mỗi mảnh nhận giá đúng một lần, nên $\sum_{p_i \in \Pstar} \mathrm{price}(i) = |S|$.
+
+Xét viewpoint $j$ bất kỳ, đặt $s = |\cover(j)| \le \Delta$ và sắp các mảnh của $\cover(j)$ theo thứ tự được phủ, $e_1, \dots, e_s$. Ngay trước khi $e_l$ được phủ, các mảnh $e_l, \dots, e_s$ chưa được phủ, nên gain của $j$, và do đó gain của viewpoint được chọn, ít nhất là $s - l + 1$. Vậy $\mathrm{price}(e_l) \le 1/(s - l + 1)$ và
+\[
+  \sum_{i \in \cover(j)} \mathrm{price}(i) \le \sum_{l=1}^{s} \frac{1}{s - l + 1} = H(s) \le H(\Delta).
+\]
+
+Bây giờ đặt $y_i = \mathrm{price}(i)/H(\Delta)$. Theo bất đẳng thức trên, nghiệm này thỏa $\sum_i A_{ij} y_i \le 1$ với mọi $j$, nên khả thi cho~\eqref{eq:dual}. Theo~\eqref{eq:weak-duality}, $|S| = H(\Delta) \sum_i y_i \le H(\Delta)\,\OPT_{\mathrm{LP}} \le H(\Delta)\,\OPT$. Mỗi $\cover(j)$ là tập con của $\Pstar$ nên $\Delta \le |\Pstar|$, và $H$ tăng theo đối số, nên $H(\Delta) \le H(|\Pstar|) \le \ln |\Pstar| + 1$. Cuối cùng, bước pruning chỉ làm $|S|$ nhỏ đi, nên cận vẫn đúng sau bước này.
+\end{proof}
+
+\begin{corollary}
+\label{cor:integrality-gap}
+Integrality gap $\OPT/\OPT_{\mathrm{LP}}$ của mọi instance không vượt quá $H(\Delta)$.
+\end{corollary}
+\begin{proof}
+Theo Định lý~\ref{thm:greedy}, $\OPT \le |S| \le H(\Delta)\,\OPT_{\mathrm{LP}}$.
+\end{proof}
+
+\begin{proposition}[Cận chặt về bậc]
+\label{prop:greedy-tight}
+Với mọi $k \ge 2$, có một instance gồm $n = 2^{k+1} - 2$ mảnh với $\OPT = 2$, trên đó greedy, kể cả sau bước pruning, chọn $k = \log_2(n+2) - 1$ viewpoint. Do đó tỉ số $|S|/\OPT = k/2$ tăng theo bậc $\log n$.
+\end{proposition}
+\begin{proof}
+Xét instance gồm hai hàng $R_1, R_2$, mỗi hàng $2^k - 1$ mảnh. Với $i = 1, \dots, k$, tập $S_i$ lấy $2^{i-1}$ mảnh liên tiếp từ mỗi hàng sao cho các $S_i$ rời nhau. Vì $\sum_{i=1}^{k} 2^{i-1} = 2^k - 1$, các $S_i$ phân hoạch mỗi hàng và $|S_i| = 2^i$. Hệ tập gồm $S_1, \dots, S_k, R_1, R_2$.
+
+Giá trị tối ưu bằng 2, vì $R_1$ và $R_2$ phủ hết các mảnh, trong khi không tập nào phủ hết một mình: tập lớn nhất có $2^k < 2^{k+1} - 2$ phần tử khi $k \ge 2$. Ta chứng minh bằng quy nạp rằng greedy chọn lần lượt $S_k, S_{k-1}, \dots, S_1$. Sau khi chọn $S_k, \dots, S_{i+1}$, mỗi hàng còn $2^i - 1$ mảnh chưa phủ, ít hơn $2^i$ mảnh chưa phủ của $S_i$, còn các $S_l$ với $l < i$ có ít mảnh chưa phủ hơn $S_i$. Vậy greedy chọn $S_i$, và không có tập nào khác cùng gain lớn nhất. Cuối cùng, các $S_i$ rời nhau, nên mỗi mảnh được đúng một tập đã chọn phủ, và pruning không loại được tập nào.
+\end{proof}
+
+Các kết quả trên có hai ý nghĩa cho việc đo optimality gap:
+\begin{itemize}
+  \item Vì $\lceil \OPT_{\mathrm{LP}} \rceil \le \OPT$, đại lượng $|S|/\lceil \OPT_{\mathrm{LP}} \rceil - 1$ là cận trên của gap thật $|S|/\OPT - 1$.
+  \item Integrality gap có thể lớn tới $\Theta(\log n)$ trên set cover tổng quát~\cite{lovasz1975ratio,vazirani2001approximation}, nên gap lớn so với LP có thể do cận LP lỏng chứ không do greedy kém. Trên cỡ nhỏ, gap được tính so với ILP tối ưu để tách hai nguyên nhân này.
+\end{itemize}
+
+\section{Approximation Bounds for Phase 2}
+\label{sec:tsp-bounds}
+
+Mọi kết quả trong mục này chỉ dùng tính chất metric của $d$ (Bổ đề~\ref{lem:metric}), nên đúng cho cả khoảng cách Euclid lẫn khoảng cách đường bay. Ký hiệu $k$ là số đỉnh của tour.
+
+\begin{lemma}[Shortcutting]
+\label{lem:shortcut}
+Cho một chu trình đóng, có thể đi qua một đỉnh nhiều lần, đi qua mọi đỉnh của một tập $W$. Bỏ mọi lần xuất hiện của các đỉnh ngoài $W$ và mọi lần xuất hiện lặp lại của các đỉnh trong $W$, chỉ giữ lần đầu, được một tour qua $W$ không dài hơn chu trình ban đầu.
+\end{lemma}
+\begin{proof}
+Mỗi lần bỏ một đỉnh $w$ nằm giữa $u$ và $v$ thay hai cạnh $(u, w), (w, v)$ bằng $(u, v)$, và $d(u, v) \le d(u, w) + d(w, v)$ theo bất đẳng thức tam giác.
+\end{proof}
+
+\begin{lemma}
+\label{lem:mst}
+Gọi $\mathrm{MST}$ là tổng trọng số của cây khung nhỏ nhất. Khi đó $\mathrm{MST} \le \OPT_{\mathrm{TSP}}$.
+\end{lemma}
+\begin{proof}
+Bỏ một cạnh của tour tối ưu được một đường Hamilton, cũng là một cây khung, và trọng số không âm.
+\end{proof}
+
+\begin{theorem}[Double-tree]
+\label{thm:double-tree}
+Tour double-tree có độ dài không quá $2\,\mathrm{MST} \le 2\,\OPT_{\mathrm{TSP}}$.
+\end{theorem}
+\begin{proof}
+Nhân đôi mọi cạnh của cây khung nhỏ nhất được một đa đồ thị liên thông có mọi đỉnh bậc chẵn, nên có chu trình Euler dài $2\,\mathrm{MST}$ đi qua mọi đỉnh. Shortcutting theo Bổ đề~\ref{lem:shortcut} cho tour không dài hơn $2\,\mathrm{MST}$, và $2\,\mathrm{MST} \le 2\,\OPT_{\mathrm{TSP}}$ theo Bổ đề~\ref{lem:mst}. Chu trình Euler duyệt cây theo chiều sâu từ $v_0$, nên thứ tự lần đầu gặp các đỉnh là thứ tự tiền tự (preorder) của phép duyệt, và tour được sinh trực tiếp theo thứ tự này.
+\end{proof}
+
+\begin{theorem}[\cite{christofides1976worst}]
+\label{thm:christofides}
+Thuật toán Christofides cho tour không dài hơn $\frac32\,\OPT_{\mathrm{TSP}}$.
+\end{theorem}
+\begin{proof}
+Gọi $\mathcal{T}$ là cây khung nhỏ nhất và $O$ là tập đỉnh bậc lẻ của $\mathcal{T}$; $|O|$ chẵn vì tổng bậc bằng hai lần số cạnh. Thuật toán tìm ghép cặp hoàn hảo trọng số nhỏ nhất $M$ trên $O$, ghép $\mathcal{T}$ với $M$, tìm chu trình Euler rồi shortcutting.
+
+Trước hết ta chặn trọng số của $M$. Shortcutting tour tối ưu lên $O$ được một chu trình qua $O$ dài không quá $\OPT_{\mathrm{TSP}}$, gồm $|O|$ cạnh. Lấy xen kẽ các cạnh của chu trình này được hai ghép cặp hoàn hảo $M_1, M_2$ với $w(M_1) + w(M_2) \le \OPT_{\mathrm{TSP}}$, nên $w(M) \le \frac12\,\OPT_{\mathrm{TSP}}$. Trong $\mathcal{T} \cup M$, mỗi đỉnh của $O$ nhận thêm đúng một cạnh và các đỉnh khác giữ nguyên bậc, nên mọi đỉnh có bậc chẵn; đa đồ thị này liên thông vì chứa $\mathcal{T}$, do đó có chu trình Euler. Chu trình Euler dài $w(\mathcal{T}) + w(M) \le \frac32\,\OPT_{\mathrm{TSP}}$ theo Bổ đề~\ref{lem:mst}, và shortcutting không làm tour dài thêm.
+\end{proof}
+
+Thuật toán Christofides cần ghép cặp hoàn hảo trọng số nhỏ nhất trên đồ thị tổng quát. Trong đồ án, định lý này chỉ được dùng làm cận tham chiếu lý thuyết và không được cài đặt; mốc thực nghiệm của pha 2 là LKH, nghiệm tối ưu của DFJ và cận dưới MST.
+
+\begin{lemma}
+\label{lem:nn-separation}
+Với mỗi đỉnh $p$, gọi $l_p$ là độ dài cạnh rời khỏi $p$ trong tour nearest neighbour; với đỉnh được thăm cuối cùng, đó là cạnh trở về $v_0$. Khi đó $d(p, q) \ge \min\{l_p, l_q\}$ với mọi cặp đỉnh $p \ne q$, và $l_p \le \frac12\,\OPT_{\mathrm{TSP}}$ với mọi $p$.
+\end{lemma}
+\begin{proof}
+Giả sử $p$ được thăm trước $q$. Khi rời $p$, đỉnh $q$ chưa được thăm và thuật toán đi tới đỉnh chưa thăm gần $p$ nhất, nên $l_p \le d(p, q)$; điều này cho vế thứ nhất. Đối với vế thứ hai, gọi $q$ là đỉnh mà cạnh rời khỏi $p$ đi tới. Tour tối ưu tách thành hai đường đi từ $p$ tới $q$, mỗi đường dài ít nhất $d(p, q)$ theo bất đẳng thức tam giác, nên $\OPT_{\mathrm{TSP}} \ge 2\,d(p,q) = 2\,l_p$.
+\end{proof}
+
+\begin{theorem}[\cite{rosenkrantz1977analysis}]
+\label{thm:nn}
+Tour nearest neighbour trên $k \ge 2$ đỉnh có độ dài không quá $\frac12\big(\lceil \log_2 k \rceil + 1\big)\, \OPT_{\mathrm{TSP}}$.
+\end{theorem}
+\begin{proof}
+Đánh số lại các đỉnh thành $p_1, \dots, p_k$ sao cho $l_1 \ge l_2 \ge \dots \ge l_k$; độ dài tour là $\sum_{i=1}^{k} l_i$. Ta khẳng định rằng với mọi $1 \le s \le k$,
+\[
+  \OPT_{\mathrm{TSP}} \ge 2 \sum_{i = s+1}^{\min\{2s, k\}} l_i .
+\]
+
+Để chứng minh khẳng định, đặt $W = \{p_1, \dots, p_{\min\{2s,k\}}\}$ và shortcutting tour tối ưu lên $W$ được chu trình $\mathcal{C}$ dài không quá $\OPT_{\mathrm{TSP}}$. Theo Bổ đề~\ref{lem:nn-separation}, mỗi cạnh $(p_a, p_b)$ của $\mathcal{C}$ có $d(p_a, p_b) \ge l_{\max\{a,b\}}$. Gán mỗi cạnh cho đầu mút có chỉ số lớn hơn và gọi $\alpha_i$ là số cạnh gán cho $p_i$; khi đó $0 \le \alpha_i \le 2$, $\sum_i \alpha_i = |W|$ và $\OPT_{\mathrm{TSP}} \ge \sum_{i=1}^{|W|} \alpha_i\, l_i$. Ta so sánh hai vế qua hiệu $\sum_{i=1}^{|W|} \alpha_i l_i - 2 \sum_{i=s+1}^{|W|} l_i = \sum_{i \le s} \alpha_i l_i + \sum_{i > s} (\alpha_i - 2)\, l_i$. Với $i \le s$, $l_i \ge l_{s+1}$ và $\alpha_i \ge 0$; với $i > s$, $l_i \le l_{s+1}$ và $\alpha_i - 2 \le 0$. Do đó hiệu không nhỏ hơn $l_{s+1}\big(\sum_i \alpha_i - 2(|W| - s)\big) = l_{s+1}(2s - |W|) \ge 0$, và khẳng định được chứng minh.
+
+Bây giờ lấy $s = 2^0, 2^1, \dots, 2^{\lceil \log_2 k \rceil - 1}$ và cộng các khẳng định tương ứng. Các đoạn chỉ số $\{2^t + 1, \dots, \min\{2^{t+1}, k\}\}$ rời nhau và phủ $\{2, \dots, k\}$, nên $\lceil \log_2 k \rceil \cdot \OPT_{\mathrm{TSP}} \ge 2 \sum_{i=2}^{k} l_i$. Cộng thêm $l_1 \le \frac12\,\OPT_{\mathrm{TSP}}$ (Bổ đề~\ref{lem:nn-separation}) ta được điều phải chứng minh.
+\end{proof}
+
+Các kết quả liên quan:
+\begin{itemize}
+  \item Cận của Định lý~\ref{thm:nn} chặt về bậc, vì có họ instance mà tỉ số của nearest neighbour tăng theo bậc $\log k$~\cite{rosenkrantz1977analysis}.
+  \item Mọi tối ưu địa phương của 2-opt trên TSP metric $k$ đỉnh dài không quá $\sqrt{k/2}\;\OPT_{\mathrm{TSP}}$, và cận này chặt~\cite{hougardy2020approximation}. Cận được phát biểu cho tối ưu địa phương chính xác; với $\varepsilon = 10^{-9}$~m, mỗi phép đổi còn lại chỉ làm tour ngắn đi không quá $10^{-9}$~m. Vì 2-opt chỉ làm tour ngắn đi, tour NN + 2-opt thỏa đồng thời hai cận:
+  \begin{equation}
+  \label{eq:nn-twoopt}
+  L_{\text{NN+2-opt}} \le \min\Big\{ \tfrac12\big(\lceil \log_2 k \rceil + 1\big),\ \sqrt{k/2} \Big\} \cdot \OPT_{\mathrm{TSP}} .
+  \end{equation}
+  \item Thuật toán 2-opt có thể cần số bước cải thiện hàm mũ theo $k$, kể cả trên instance Euclid phẳng, nhưng số bước kỳ vọng là đa thức trên instance có nhiễu ngẫu nhiên~\cite{englert2014worst}; vì vậy, số lượt và số bước của 2-opt được đo trong thực nghiệm.
+  \item LKH không có cận lý thuyết về chất lượng; trong đồ án này, LKH đóng vai trò mốc lời giải tốt nhất biết được.
+\end{itemize}
+
+\section{Error of the Two-phase Decomposition}
+\label{sec:decomposition}
+
+Mỗi pha có bảo đảm riêng: $|S| \le H(\Delta)\,\OPT$ (Định lý~\ref{thm:greedy}), và tour không dài hơn $2\,\OPT_{\mathrm{TSP}}(S \cup \{v_0\})$ với double-tree hoặc $\frac32\,\OPT_{\mathrm{TSP}}(S \cup \{v_0\})$ với Christofides. So với bài toán gộp (Bài toán~\ref{prob:joint}) thì không còn bảo đảm nào. Mục này chứng minh rằng sai số nằm ở chính cách tách chứ không ở các heuristic, và xác định khi nào cách tách hợp lý. Ký hiệu $J_2$ là chi phí của lời giải hai pha. Mốc so sánh là $J^\star$ của Bài toán~\ref{prob:joint}; khi $\lambda = 0$, đó là độ dài tour tối ưu của TSP with neighborhoods trên các vùng rời rạc $V_i$ (Mục~\ref{sec:joint}).
+
+\begin{proposition}
+\label{prop:two-phase}
+Với mọi $\lambda \ge 0$ và mọi $M > 0$, có một instance Euclid mà lời giải hai pha, kể cả khi set cover và TSP đều được giải tối ưu, có $J_2 \ge M \cdot J^{\star}$.
+\end{proposition}
+\begin{proof}
+Xét instance có hai mảnh $p_1, p_2$ và ba viewpoint lấy mẫu $a, b_1, b_2$ với $\cover(a) = \{p_1, p_2\}$, $\cover(b_1) = \{p_1\}$, $\cover(b_2) = \{p_2\}$. Đặt $v_0, b_1, b_2$ tại ba đỉnh của một tam giác đều cạnh $\delta > 0$, và $a$ trên trục của tam giác, cách cả ba đỉnh một khoảng $D \ge \delta$. Tập phủ nhỏ nhất duy nhất là $\{a\}$, nên lời giải hai pha có tour $v_0 \to a \to v_0$ và $J_2 = 2D + \lambda$. Trong khi đó, tập $\{b_1, b_2\}$ với tour $v_0 \to b_1 \to b_2 \to v_0$ có chi phí $3\delta + 2\lambda$, nên $J^{\star} \le 3\delta + 2\lambda$. Do đó $J_2/J^{\star} \ge (2D + \lambda)/(3\delta + 2\lambda)$, vượt $M$ khi $D$ đủ lớn với $\lambda$ và $\delta$ cố định.
+\end{proof}
+
+Với quy tắc tầm nhìn thật, $a$ phải nhìn thấy cả hai mảnh, nên $D$ bị chặn bởi $d_{\max}$ cộng kích thước vùng chứa hai mảnh. Tỉ số vẫn lớn khi $\delta$ và $\lambda$ nhỏ so với $d_{\max}$: với $d_{\max} = D = 8$~m, $\delta = 1$~m và $\lambda = 0$, tỉ số là $16/3 \approx \num{5.3}$.
+
+\begin{lemma}
+\label{lem:minimal-cover}
+Bài toán gộp có một lời giải tối ưu mà tập viewpoint là một tập phủ tối tiểu. Do đó
+\[
+  J^{\star} = \min_{S \text{ tối tiểu}} \Big( \OPT_{\mathrm{TSP}}\big(S \cup \{v_0\}\big) + \lambda\, |S| \Big).
+\]
+\end{lemma}
+\begin{proof}
+Lấy một lời giải tối ưu $(S, \pi)$. Nếu $S$ chưa tối tiểu, có $j \in S$ mà $S \setminus \{j\}$ vẫn phủ $\Pstar$. Bỏ $j$ khỏi tour không làm tour dài thêm (Bổ đề~\ref{lem:shortcut}), còn $\lambda |S|$ giảm $\lambda \ge 0$, nên lời giải mới vẫn tối ưu. Mỗi lần bỏ làm $|S|$ giảm 1, nên sau hữu hạn lần ta được một lời giải tối ưu với tập viewpoint tối tiểu. Với $S$ cố định, tour tốt nhất dài $\OPT_{\mathrm{TSP}}(S \cup \{v_0\})$, từ đó suy ra công thức của $J^\star$.
+\end{proof}
+
+Bổ đề~\ref{lem:minimal-cover} cho phép tính $J^{\star}$ chính xác trên instance rất nhỏ: liệt kê mọi tập phủ tối tiểu, giải Held--Karp cho từng tập, rồi lấy giá trị nhỏ nhất. Đây là cơ sở của thí nghiệm E3 (Mục~\ref{sec:two-phase-error}).
+
+\begin{proposition}[Khi $\lambda$ đủ lớn]
+\label{prop:large-lambda}
+Gọi $\mathcal{S}_{\min}$ là họ các tập phủ có đúng $\OPT$ phần tử và $L_{\min} = \min_{S \in \mathcal{S}_{\min}} \OPT_{\mathrm{TSP}}(S \cup \{v_0\})$. Nếu $\lambda > L_{\min}$ thì:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Mọi lời giải tối ưu của bài toán gộp dùng đúng $\OPT$ viewpoint, và $J^{\star} = L_{\min} + \lambda\,\OPT$.
+  \item Lời giải hai pha giải đúng cả hai pha, gồm một tập $S_2 \in \mathcal{S}_{\min}$ và tour tối ưu dài $L_2$ trên $S_2 \cup \{v_0\}$, thỏa
+  \[
+    \frac{J_2}{J^{\star}} = \frac{L_2 + \lambda\,\OPT}{L_{\min} + \lambda\,\OPT} \le 1 + \frac{L_2 - L_{\min}}{\lambda\,\OPT}.
+  \]
+\end{enumerate}
+
+Ngưỡng $L_{\min}$ không giảm được một hệ số hằng: với mọi $c \in [0, 1)$, có instance với $\lambda = c\, L_{\min}$ mà mọi lời giải tối ưu của bài toán gộp dùng nhiều hơn $\OPT$ viewpoint.
+\end{proposition}
+\begin{proof}
+Tập $S_{\min} \in \mathcal{S}_{\min}$ đạt $L_{\min}$ cùng tour tối ưu của nó có chi phí $L_{\min} + \lambda\,\OPT$, nên $J^{\star} \le L_{\min} + \lambda\,\OPT$. Ngược lại, nếu $|S| \ge \OPT + 1$ thì với mọi tour $\pi$, $J(S, \pi) \ge \lambda\,\OPT + \lambda > \lambda\,\OPT + L_{\min} \ge J^{\star}$. Vậy mọi lời giải tối ưu có $|S| = \OPT$, và chi phí nhỏ nhất trong các tập này là $L_{\min} + \lambda\,\OPT$, tức (a) đúng. Đối với (b), ta có $J_2 = L_2 + \lambda\,\OPT$, và bất đẳng thức có được bằng cách bỏ $L_{\min} \ge 0$ ở mẫu số.
+
+Để thấy ngưỡng không giảm được, xét instance của Mệnh đề~\ref{prop:two-phase}, với $\OPT = 1$ và $L_{\min} = 2D$. Mọi lời giải một viewpoint dùng $\{a\}$, chi phí ít nhất $2D + \lambda$, còn $\{b_1, b_2\}$ có chi phí $3\delta + 2\lambda$. Với $\lambda = 2cD$, tập $\{b_1, b_2\}$ có chi phí thấp hơn khi $3\delta < 2(1-c)D$; chọn $\delta < \frac23 (1 - c) D$ thì mọi lời giải tối ưu dùng ít nhất hai viewpoint.
+\end{proof}
+
+\begin{proposition}[Cận tính được sau khi chạy]
+\label{prop:posterior}
+Với $\lambda > 0$, mọi lời giải hai pha $(S, \pi)$ thỏa
+\[
+  \frac{J(S, \pi)}{J^{\star}} \le \frac{L(\pi) + \lambda\, |S|}{\lambda\, \lceil \OPT_{\mathrm{LP}} \rceil} = \Big( 1 + \frac{L(\pi)}{\lambda\,|S|} \Big) \cdot \frac{|S|}{\lceil \OPT_{\mathrm{LP}} \rceil}.
+\]
+\end{proposition}
+\begin{proof}
+Mọi lời giải khả thi có ít nhất $\OPT \ge \lceil \OPT_{\mathrm{LP}} \rceil$ viewpoint và độ dài tour không âm, nên $J^{\star} \ge \lambda\,\lceil \OPT_{\mathrm{LP}} \rceil$. Đẳng thức ở vế phải là biến đổi đại số.
+\end{proof}
+
+Cận của Mệnh đề~\ref{prop:posterior} là tích của hai thừa số:
+\begin{itemize}
+  \item Thừa số $1 + L/(\lambda |S|)$ đo tỉ trọng của thời gian bay so với thời gian dừng chụp.
+  \item Thừa số $|S|/\lceil \OPT_{\mathrm{LP}} \rceil$ là cận trên của gap của pha 1.
+\end{itemize}
+
+Ba Mệnh đề~\ref{prop:two-phase}, \ref{prop:large-lambda} và \ref{prop:posterior} cho cùng một kết luận: cách tách hai pha hợp lý khi chi phí dừng chụp $\lambda$ lớn so với độ dài tour trên mỗi viewpoint, và có thể sai tùy ý khi $\lambda$ nhỏ. Thí nghiệm E3 đo tỉ số $J_2/J^\star$ chính xác trên instance rất nhỏ, và Bảng~\ref{tab:posterior} ghi cận của Mệnh đề~\ref{prop:posterior} ở cỡ vừa.
+
+\section{Complexity and Data Structures}
+\label{sec:complexity}
+
+Ngoài các ký hiệu $|C|$, $m$, $N$, $\nnz$, $\Delta$, $k$ đã định nghĩa, mục này dùng thêm:
+\begin{itemize}
+  \item $B$: số ô cạnh $\rho$ trong hộp bao của $C$.
+  \item $\ell = 3\lceil d_{\max}/\rho \rceil + 1$: cận trên của số ô mà một tia DDA dài không quá $d_{\max}$ duyệt qua.
+  \item $Q_j$: tập mảnh trong 27 ô băm quanh $v_j$; $q_j$ là số mảnh của $Q_j$ qua được (R1)--(R3).
+  \item $T$: số lần thử cho mỗi mảnh khi lấy mẫu.
+  \item $G$: số ô của lưới thô; $R = \lceil r_{\text{path}}/g + \frac12 \rceil - 1$ là bán kính của khối ô thô mà một ô mịn có thể chặn (Mục~\ref{sec:distance}).
+  \item $P$, $M$, $K$: số lượt 2-opt, tổng số bước cải thiện của 2-opt, và số láng giềng của bản 2-opt chỉ xét láng giềng gần nhất.
+  \item $\bar{s}$: số viewpoint trung bình cần xét cho một ô khi chấm độ phủ.
+\end{itemize}
+
+Kiểm tra tầm nhìn là bước trội của phương pháp:
+\begin{itemize}
+  \item Trên một mô hình cố định, giảm cỡ mảnh $r$ làm $m$ tăng theo $r^{-2}$, vì các mảnh nằm trên một bề mặt hai chiều.
+  \item Số mảnh trong tầm nhìn của một viewpoint, $q_j$, tăng cùng tỉ lệ, và $N = \eta m$, nên cả thời gian tầm nhìn lẫn $\nnz$ tăng theo $\eta m^2$.
+  \item Mỗi phần tử khác 0 của $A$ tốn một tia DDA với tới $\ell$ bước, trong khi greedy với bucket queue chỉ tốn $O(1)$ cho mỗi phần tử.
+  \item Pha 2 chỉ phụ thuộc $k = |S| + 1$, nhỏ hơn $m$ nhiều bậc.
+\end{itemize}
+
+Thời gian của 2-opt phụ thuộc số lượt $P$ và số bước cải thiện $M$, hai đại lượng chỉ biết sau khi chạy. Mệnh đề sau tách phần chi phí của mỗi lượt khỏi phần chi phí của các bước cải thiện.
+
+\begin{proposition}[Một lượt 2-opt]
+\label{prop:twoopt-pass}
+Một lượt của Thuật toán~\ref{alg:twoopt} trên tour $k$ đỉnh xét đúng $k(k-3)/2$ cặp cạnh không kề nhau, mỗi cặp trong $O(1)$, và mỗi bước cải thiện đảo một đoạn trong $O(k)$. Do đó một lượt có $M_p$ bước cải thiện tốn $O(k^2 + M_p\, k)$, và cả thuật toán tốn $O(P k^2 + M k)$.
+\end{proposition}
+\begin{proof}
+Với $i$ từ 0 tới $k-3$, vòng trong duyệt $j$ từ $i+2$ tới $k-1$, tức $k-2-i$ giá trị. Tổng là $(k-2)(k-1)/2$; bỏ cặp $(0, k-1)$ vì hai cạnh này kề nhau tại $v_0$, còn $k(k-3)/2$ cặp. Với mỗi cặp, thay đổi độ dài được tính từ bốn phần tử của ma trận khoảng cách $d$ đã dựng sẵn, trong $O(1)$. Mỗi bước cải thiện đảo đoạn $\mathit{tour}[i+1..j]$, tốn $O(j - i)$, tức $O(k)$. Cộng phần duyệt của $P$ lượt với phần đảo đoạn của $M$ bước cải thiện ta được tổng chi phí.
+\end{proof}
+
+Bảng~\ref{tab:complexity} và Bảng~\ref{tab:complexity-tour} tổng hợp độ phức tạp thời gian và bộ nhớ của từng bước cùng cấu trúc dữ liệu quyết định độ phức tạp đó. Các truy vấn trên bảng băm và kd-tree được tính theo kỳ vọng; các dòng lazy greedy, ILP và DFJ ghi trường hợp xấu nhất.
+
+\begin{table}[H]
+\centering
+\caption{Độ phức tạp của tiền xử lý, lấy mẫu, tầm nhìn và set cover}
+\label{tab:complexity}
+\begin{gridtable}{|C{3.4cm}|Z|C{3.1cm}|C{3.7cm}|}
+\gridhead{\colhead{Step} & \colhead{Time} & \colhead{Memory} & \colhead{Data Structure}}
+\gridblock[Preprocessing]{
+Đọc $C$, gom mảnh & $O(|C|)$ & $O(|C|)$ & Bảng băm, khóa ô 64 bit \\ \hline
+Lưới bit của $C$ & $O(|C| + B/64)$ & $B/8$ byte & Mảng bit dày \\ \hline
+Spatial hashing các mảnh & $O(m)$ & $O(m)$ & Lưới đều cạnh $d_{\max}$, counting sort \\ \hline
+Lưới thô, thành phần liên thông & $O\big(|C|\,(2R+1)^3 + G\big)$ & $O(G)$ & Mảng ô trống, mảng nhãn \\ \hline
+}
+\gridblock[Sampling and Visibility]{
+Lấy mẫu & $O\big((N + m)\,T\,(\log|C| + \ell)\big)$ & $O(N + |C|)$ & Kd-tree trên ô voxel, DDA \\ \hline
+Tầm nhìn & $O\big(\sum_j |Q_j| + \ell \sum_j q_j\big) \subseteq O(N m \ell)$ & $O(\nnz + N + m)$ & Spatial hashing, lưới bit, CSC \\ \hline
+Chuyển CSC sang CSR & $O(\nnz + m + N)$ & $O(\nnz + m)$ & CSR \\ \hline
+}
+\gridblock[Set Cover]{
+Naive greedy & $O(|S| \cdot \nnz)$ & $O(\nnz + m)$ & CSC, mảng đánh dấu $U$ \\ \hline
+Lazy greedy & $O\big(|S|\,(\nnz + N \log N)\big)$ & $O(\nnz + N)$ & Max-heap \\ \hline
+Bucket queue & $O(\nnz + N + \Delta)$ & $O(\nnz + N + \Delta)$ & CSR, danh sách liên kết đôi theo gain \\ \hline
+Pruning & $O\big(\sum_{j \in S} |\cover(j)|\big)$ & $O(m)$ & Mảng đếm \\ \hline
+ILP & Hàm mũ & $O(\nnz)$ & Ma trận thưa, branch-and-cut \\ \hline
+LP & Đa thức & $O(\nnz)$ & Ma trận thưa, simplex đối ngẫu \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Độ phức tạp của khoảng cách, tour và đánh giá}
+\label{tab:complexity-tour}
+\begin{gridtable}{|C{3.4cm}|Z|C{3.1cm}|C{3.7cm}|}
+\gridhead{\colhead{Step} & \colhead{Time} & \colhead{Memory} & \colhead{Data Structure}}
+\gridblock[Distance]{
+Ma trận Euclid & $O(k^2)$ & $O(k^2)$ & Mảng dày \\ \hline
+A* cho một cạnh bị chắn & $O(G \log G)$ & $O(G)$ & Heap, lưới thô \\ \hline
+}
+\gridblock[Tour]{
+Nearest neighbour & $O(k^2)$ & $O(k)$ & Mảng đánh dấu \\ \hline
+2-opt & $O(P k^2 + M k)$ & $O(k)$ & Mảng tour \\ \hline
+2-opt với $K$ láng giềng & $O(P k K + M k)$ & $O(k K)$ & Danh sách láng giềng, mảng vị trí \\ \hline
+MST & $O(k^2)$ & $O(k)$ & Prim trên đồ thị dày \\ \hline
+Held--Karp & $O(2^k k^2)$ & $O(2^k k)$ & Bảng quy hoạch động theo mặt nạ bit \\ \hline
+DFJ & Hàm mũ & $O(k^2)$ mỗi vòng & Ma trận thưa, sinh ràng buộc cắt \\ \hline
+}
+\gridblock[Evaluation]{
+Coverage, Overlap & $O(|C|\, \bar{s}\, \ell)$ & $O(|C|)$ & Spatial hashing trên $S$, lưới bit \\ \hline
+Coverage FC-method & $O\big(|S|\,(|Q| + WH)\big)$ & $O(|Q| + WH)$ & Z-buffer \\ \hline
+}
+\end{gridtable}
+\end{table}
+
+\section{Empirical Verification Plan}
+\label{sec:empirical}
+
+Các kết quả lý thuyết trên được kiểm chứng bằng số liệu ở Chương~\ref{chap:experiments}:
+\begin{itemize}
+  \item \emph{Pha 1}: optimality gap của greedy so với nghiệm tối ưu của ILP ở cỡ nhỏ và so với $\lceil \OPT_{\mathrm{LP}} \rceil$ ở cỡ vừa (Mục~\ref{sec:setcover-results}).
+  \item \emph{Pha 2}: gap của tour so với tour tối ưu của DFJ ở cỡ nhỏ, so với LKH và MST ở cỡ vừa; gap của tour double-tree so với tour tối ưu, đối chiếu với hệ số 2 của Định lý~\ref{thm:double-tree} (Mục~\ref{sec:tour-results}).
+  \item \emph{Bài toán gộp}: tỉ số $J_2/J^\star$ chính xác trên instance rất nhỏ, kể cả ở $\lambda = 0$ là trường hợp TSP with neighborhoods rời rạc, và cận của Mệnh đề~\ref{prop:posterior} ở cỡ vừa (Mục~\ref{sec:two-phase-error}).
+  \item \emph{Độ phức tạp}: độ dốc của thời gian trên thang log--log, khớp bằng hồi quy tuyến tính kèm khoảng tin cậy 95\,\%, so với giá trị kỳ vọng ở Bảng~\ref{tab:slopes} (Mục~\ref{sec:scaling}).
+\end{itemize}
+Cùng với thời gian, các bộ đếm không phụ thuộc máy đo được ghi lại: số bước DDA, số lần tính lại gain, số lượt và số bước cải thiện của 2-opt.
+
+\begin{table}[H]
+\centering
+\caption[Độ dốc kỳ vọng của thời gian trên thang log--log]{Độ dốc kỳ vọng của thời gian trên thang log--log, suy ra từ Bảng~\ref{tab:complexity} và Bảng~\ref{tab:complexity-tour}}
+\label{tab:slopes}
+\begin{gridtable}{|C{3.9cm}|C{2.9cm}|C{1.9cm}|Z|}
+\gridhead{\colhead{Measurement} & \colhead{Variable} & \colhead{Expected} & \colhead{Reason}}
+\gridblock[Visibility Matrix]{
+Visibility Time & $N$, $m$ cố định & $\approx 1$ & Mỗi viewpoint tốn trung bình một lượng việc như nhau \\ \hline
+Visibility Time & $m$, $\eta$ cố định & $\approx 2$ & $N$ và số mảnh trong tầm nhìn của mỗi viewpoint cùng tăng theo $m$ \\ \hline
+Visibility Time & $\nnz$ & $\approx 1$ & Mỗi phần tử khác 0 tốn một tia DDA \\ \hline
+}
+\gridblock[Set Cover]{
+Naive Greedy & $|S| \cdot \nnz$ & $\approx 1$ & Mỗi vòng tính lại gain của mọi viewpoint \\ \hline
+Bucket Queue & $\nnz$ & $\approx 1$ & Mỗi phần tử khác 0 được duyệt một số lần cố định \\ \hline
+}
+\gridblock[Tour]{
+NN & $k$ & $\approx 2$ & Mỗi bước duyệt mọi đỉnh chưa thăm \\ \hline
+2-opt per Pass & $k$ & $\approx 2$ & Mỗi lượt xét $k(k-3)/2$ cặp cạnh (Mệnh đề~\ref{prop:twoopt-pass}) \\ \hline
+2-opt per Pass, $K = 10$ & $k$ & $\approx 1$ & Mỗi đỉnh chỉ xét $K$ láng giềng \\ \hline
+}
+\end{gridtable}
+\end{table}

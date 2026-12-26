@@ -1,0 +1,282 @@
+% =============================================================================
+% CHAPTER 2: PROBLEM FORMULATION AND COMPLEXITY
+% Rubric "Analysis and design" (part 1): formal definitions, the two phases,
+% the joint problem, hardness with full proofs, assumptions.
+% =============================================================================
+
+Chương này định nghĩa các đối tượng của bài toán, phát biểu hai bài toán con và bài toán gộp, rồi chứng minh độ khó của chúng.
+
+\section{Surface Model}
+\label{sec:surface}
+
+\begin{definition}[Ô bề mặt]
+\label{def:cells}
+Bề mặt cần phủ là mặt ngoài của công trình, biểu diễn bằng tập ô voxel $C$ trên lưới đều gốc $(0,0,0)$, cạnh $\rho = \num{0.1}$~m. Mỗi ô $c \in C$ có tâm $\mathbf{c} \in \R^3$ và pháp tuyến đơn vị $\mathbf{n}_c$ hướng về phía nhìn thấy được của bề mặt.
+\end{definition}
+
+Mặt ngoài gồm cả các khe lộ ra bên ngoài, như khe giữa các tòa tháp của MBS, nhưng không gồm phần bề mặt bên trong công trình, như lòng ống của Pipe (Mục~\ref{sec:normalisation}).
+
+Một công trình lớn có quá nhiều ô để mỗi ô là một phần tử của set cover, nên các ô được gom thành mảnh.
+
+\begin{definition}[Hướng chính và mảnh]
+\label{def:patch}
+Hướng chính $o(\mathbf{n}) \in \{\pm x, \pm y, \pm z\}$ của vectơ đơn vị $\mathbf{n}$ là trục có dấu ứng với thành phần có trị tuyệt đối lớn nhất. Cho số nguyên dương $\kappa$ và $r = \kappa\rho$. Hai ô $c, c'$ thuộc cùng một \emph{mảnh} khi và chỉ khi $\lfloor \mathbf{c}/r \rfloor = \lfloor \mathbf{c}'/r \rfloor$ và $o(\mathbf{n}_c) = o(\mathbf{n}_{c'})$. Tập mảnh là $P = \{p_1, \dots, p_m\}$. Mảnh $p_i$ có pháp tuyến
+\[
+  \mathbf{n}_i = \frac{\bar{\mathbf{n}}_i}{\lVert \bar{\mathbf{n}}_i \rVert}, \qquad \bar{\mathbf{n}}_i = \frac{1}{|p_i|} \sum_{c \in p_i} \mathbf{n}_c .
+\]
+
+Điểm đại diện $\mathbf{c}_i$ của mảnh là tâm của ô thuộc $p_i$ gần trọng tâm của mảnh nhất.
+\end{definition}
+
+\begin{lemma}
+\label{lem:patch-normal}
+Với mọi mảnh $p_i$, $\lVert \bar{\mathbf{n}}_i \rVert \ge 1/\sqrt{3}$; do đó $\mathbf{n}_i$ luôn xác định.
+\end{lemma}
+\begin{proof}
+Với mọi vectơ đơn vị $\mathbf{n}$ ta có $\max_a |n_a| \ge 1/\sqrt{3}$, vì nếu cả ba thành phần nhỏ hơn $1/\sqrt{3}$ thì $n_x^2 + n_y^2 + n_z^2 < 1$. Mọi ô của $p_i$ có cùng hướng chính; giả sử đó là trục $a$ với dấu $s \in \{-1, +1\}$. Khi đó $s\, n_{c,a} \ge 1/\sqrt{3}$ với mọi $c \in p_i$, và lấy trung bình được $s\, \bar{n}_{i,a} \ge 1/\sqrt{3}$. Vì chuẩn của một vectơ không nhỏ hơn trị tuyệt đối của một thành phần, suy ra $\lVert \bar{\mathbf{n}}_i \rVert \ge |\bar{n}_{i,a}| \ge 1/\sqrt{3}$.
+\end{proof}
+
+Mỗi lựa chọn trong Định nghĩa~\ref{def:patch} đều có lý do riêng (Hình~\ref{fig:patches}):
+\begin{itemize}
+  \item \emph{Cạnh của ô thô}: $r$ là bội nguyên của $\rho$, nên mỗi ô nằm trọn trong một ô thô và các mảnh phân hoạch $C$.
+  \item \emph{Tách theo hướng chính}: hai mặt của một tấm mỏng nằm ở hai mảnh khác nhau, nhờ đó pháp tuyến trung bình không suy biến (Bổ đề~\ref{lem:patch-normal}).
+  \item \emph{Điểm đại diện}: điểm này là tâm của một ô có thật, nên luôn nằm trên bề mặt kể cả khi mảnh cong.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_patches.pdf}
+\caption[Gom ô bề mặt thành mảnh]{Gom ô bề mặt thành mảnh với $\kappa = 4$, mặt cắt 2D. Mỗi mảnh gồm các ô nằm trong cùng một ô thô và có cùng hướng chính; chấm đen là điểm đại diện $\mathbf{c}_i$, mũi tên là pháp tuyến $\mathbf{n}_i$. Tấm bên phải mỏng hơn một ô thô, và hai mặt $-x$, $+x$ của nó thuộc hai mảnh khác nhau}
+\label{fig:patches}
+\end{figure}
+
+Tham số $r$ điều khiển cỡ instance: $r$ lớn cho instance nhỏ để ILP giải tới tối ưu, $r$ nhỏ cho instance lớn để đo độ phức tạp.
+
+\section{Camera and Viewpoints}
+\label{sec:camera}
+
+Một điểm chỉ có thể xuất hiện trong ảnh khi nằm trong một hình chóp có đỉnh tại tâm camera và trục là hướng nhìn, gọi là hình chóp nhìn. Góc mở của hình chóp theo phương ngang là trường nhìn ngang $\alpha_h$, theo phương đứng là trường nhìn dọc $\alpha_v$. Đây là mô hình camera lỗ kim: mọi tia sáng tạo nên ảnh đều đi qua tâm camera, nên ảnh không bị méo và mọi điểm trong hình chóp đều rõ nét. Ảnh chỉ dùng được cho việc kiểm tra khi bề mặt cách camera trong khoảng chụp $[d_{\min}, d_{\max}]$ và không bị nhìn quá xiên, tức góc giữa tia nhìn và pháp tuyến của bề mặt, gọi là góc tới, không vượt $\theta_{\max}$.
+
+Hướng nhìn của camera gồm hai góc. Góc hướng $\psi$ là góc quay quanh trục đứng: camera gắn trên thân UAV nên quay theo thân, và UAV đa cánh quạt xoay tại chỗ được tới góc hướng bất kỳ. Góc ngẩng $\varphi$ do gimbal đặt trong khoảng $[\varphi_{\min}, \varphi_{\max}]$; khi camera gắn cứng vào thân UAV, góc ngẩng cố định bằng $\varphi_0$, tức $\varphi_{\min} = \varphi_{\max} = \varphi_0$. Mô hình không có góc lăn quanh trục quang, nên viewpoint có năm bậc tự do: ba tọa độ của vị trí, góc hướng và góc ngẩng. Với camera gắn cứng, viewpoint còn bốn bậc tự do.
+
+\begin{definition}[Viewpoint]
+\label{def:viewpoint}
+Viewpoint là bộ $v = (\mathbf{x}, \psi, \varphi)$ gồm vị trí $\mathbf{x} \in \R^3$, góc hướng $\psi$ và góc ngẩng $\varphi$. Gọi $v_0$ là điểm cất cánh. Viewpoint là \emph{hợp lệ} khi UAV bay tới được $\mathbf{x}$ từ $v_0$ bằng một đường bay an toàn (Mục~\ref{sec:phase2}) và
+\[
+  \dist(\mathbf{x}, C) \ge r_{\text{safe}}, \qquad z(\mathbf{x}) \ge z_g + h_{\text{safe}} \ \text{(khi có mặt đất)}, \qquad \varphi \in [\varphi_{\min}, \varphi_{\max}],
+\]
+trong đó $\dist(\mathbf{x}, C)$ là khoảng cách từ $\mathbf{x}$ tới tâm ô gần nhất của $C$, $r_{\text{safe}}$ là khoảng cách an toàn, $z_g$ là cao độ mặt đất và $h_{\text{safe}}$ là độ cao an toàn. Tập viewpoint lấy mẫu $V = \{v_1, \dots, v_N\}$ gồm các viewpoint hợp lệ sinh ngẫu nhiên với seed cố định (Mục~\ref{sec:sampling}).
+\end{definition}
+
+Điều kiện bay tới được giữ UAV ở bên ngoài công trình: lòng một tòa tháp hay một đường ống có thể đủ rộng cho khoảng cách an toàn, nhưng không có đường bay an toàn nào từ $v_0$ vào đó.
+
+Hệ trục camera có trục $x$ hướng ra trước, $y$ sang trái, $z$ lên trên, và ma trận quay $R(\psi, \varphi) = R_z(\psi)\, R_y(-\varphi)$, nên góc ngẩng dương ứng với camera ngẩng lên. Tọa độ của điểm $\mathbf{c}$ trong hệ camera là $\mathbf{q} = R(\psi,\varphi)^{\top}(\mathbf{c} - \mathbf{x}) = (q_f, q_\ell, q_u)$. Hình~\ref{fig:camera} minh họa các tham số của camera, hệ trục camera và hai ràng buộc an toàn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_camera.pdf}
+\caption[Tham số của camera và ràng buộc an toàn]{Tham số của camera và ràng buộc an toàn. (a) Mặt cắt đứng: góc ngẩng $\varphi < 0$ hướng trục $q_f$ xuống dưới, trường nhìn dọc $\alpha_v$ giới hạn giữa $d_{\min}$ và $d_{\max}$, và phần mặt tường nằm trong trường nhìn và khoảng chụp được tô đậm. Vị trí $\mathbf{x}$ cách công trình ít nhất $r_{\text{safe}}$ và cao hơn $z_g + h_{\text{safe}}$. (b) Nhìn từ trên xuống: góc hướng $\psi$ đo từ trục $x$, trường nhìn ngang $\alpha_h$}
+\label{fig:camera}
+\end{figure}
+
+\section{Visibility Rule}
+\label{sec:visibility-rule}
+
+Cả bước lập kế hoạch lẫn bước chấm độ phủ trong đồ án dùng chung một quy tắc tầm nhìn.
+
+\begin{definition}[Quy tắc tầm nhìn]
+\label{def:visibility}
+Viewpoint $v = (\mathbf{x}, \psi, \varphi)$ nhìn thấy điểm $\mathbf{c}$ có pháp tuyến $\mathbf{n}$, ký hiệu $\vis(v, \mathbf{c})$, khi và chỉ khi bốn điều kiện sau cùng đúng:
+\begin{enumerate}[label=(R\arabic*),leftmargin=2.4em]
+  \item \emph{Khoảng cách.} $d_{\min} \le \lVert \mathbf{c} - \mathbf{x} \rVert \le d_{\max}$.
+  \item \emph{Trường nhìn.} $q_f > 0$, $|q_\ell| \le q_f \tan(\alpha_h/2)$ và $|q_u| \le q_f \tan(\alpha_v/2)$.
+  \item \emph{Góc tới.} $\mathbf{n}^{\top}(\mathbf{x}-\mathbf{c}) \ge \cos\theta_{\max}\, \lVert \mathbf{x}-\mathbf{c} \rVert$.
+  \item \emph{Không bị che.} Đoạn thẳng từ $\mathbf{x}$ tới $\mathbf{c}$ không đi qua ô nào của $C$, trừ các ô cách ô chứa $\mathbf{c}$ không quá $\delta$ ô theo chuẩn Chebyshev.
+\end{enumerate}
+
+Mảnh $p_i$ được nhìn thấy từ $v$ khi $\vis(v, \mathbf{c}_i)$ đúng với pháp tuyến $\mathbf{n}_i$.
+\end{definition}
+
+Điều kiện (R2) chính là hình chóp nhìn (frustum) của FC-Planner. Điều kiện (R3) đòi camera ở phía trước bề mặt và loại ảnh chụp quá xiên, còn (R4) loại điểm bị che. Về (R3), cần lưu ý:
+\begin{itemize}
+  \item \emph{Lý do giới hạn}: khi bề mặt bị nhìn xiên một góc $\theta$, một đoạn trên mặt nằm theo phương nghiêng hiện lên ảnh ngắn đi theo hệ số $\cos\theta$, nên chi tiết nhỏ như vết nứt mờ dần khi $\theta$ tiến tới $90^\circ$.
+  \item \emph{Chỉ phụ thuộc vị trí}: (R3) chỉ chứa $\mathbf{x}$, không chứa $\psi$ và $\varphi$. Các vị trí thỏa (R3) tạo thành nón nửa góc $\theta_{\max}$ có đỉnh tại $\mathbf{c}$ và trục là $\mathbf{n}$, còn góc hướng và góc ngẩng chỉ quyết định ô có nằm trong hình chóp nhìn (R2) hay không.
+\end{itemize}
+
+Vùng bỏ qua $\delta$ ô là cần thiết: khi tia nhìn xiên, đoạn thẳng tới tâm một ô luôn cắt các ô láng giềng thuộc chính mặt đó. Giá trị $\delta = 2$ được dùng trong toàn bộ đồ án. Hình~\ref{fig:vis-rules} minh họa bốn điều kiện.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_vis_rules.pdf}
+\caption[Quy tắc tầm nhìn]{Quy tắc tầm nhìn trên mặt cắt 2D. (a) Điều kiện (R1)--(R3) với ô $\mathbf{c}$ có pháp tuyến $\mathbf{n}$; miền tô màu gồm các vị trí thỏa (R1) và (R3). Viewpoint $v$ thỏa cả ba điều kiện; $v'$ thỏa (R1) và (R3) nhưng $\mathbf{c}$ nằm ngoài trường nhìn của nó; $v''$ nhìn về phía $\mathbf{c}$ nhưng góc tới vượt $\theta_{\max}$. (b) Điều kiện (R4) với $\delta = 2$: đoạn từ $v_2$ đi qua một ô của $C$ nằm ngoài vùng bỏ qua, nên $\mathbf{c}$ bị che đối với $v_2$; đoạn từ $v_1$ chỉ cắt một ô láng giềng của $\mathbf{c}$ trên chính mặt đó, nằm trong vùng bỏ qua, nên $\mathbf{c}$ không bị che đối với $v_1$}
+\label{fig:vis-rules}
+\end{figure}
+
+\section{Visibility Matrix and Coverable Patches}
+\label{sec:matrix}
+
+\begin{definition}[Ma trận tầm nhìn]
+\label{def:matrix}
+Ma trận tầm nhìn $A \in \{0,1\}^{m \times N}$ có $A_{ij} = 1$ khi và chỉ khi $v_j$ nhìn thấy $p_i$ theo Định nghĩa~\ref{def:visibility}. Các ký hiệu đi kèm:
+\begin{itemize}[leftmargin=1.5em]
+  \item Tập mảnh mà $v_j$ nhìn thấy: $\cover(j) = \{ i : A_{ij} = 1\}$.
+  \item Số mảnh nhiều nhất mà một viewpoint nhìn thấy, $\Delta = \max_j |\cover(j)|$, và số phần tử khác 0 của $A$, $\nnz = \sum_j |\cover(j)|$.
+  \item Tập mảnh \emph{phủ được}: $\Pstar = \{\, p_i : \exists j,\ A_{ij} = 1 \,\}$.
+\end{itemize}
+\end{definition}
+
+Mảnh ngoài $\Pstar$ không thể được phủ bằng tập viewpoint lấy mẫu đã cho, nên ràng buộc phủ chỉ đặt trên $\Pstar$, và tỉ lệ $|\Pstar|/m$ đo chất lượng của tập mẫu. Độ phủ thực của kế hoạch được chấm lại trên từng ô voxel (Mục~\ref{sec:evaluation}). Hình~\ref{fig:matrix} minh họa các ký hiệu trên một ví dụ nhỏ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_matrix.pdf}
+\caption[Ma trận tầm nhìn trên một ví dụ nhỏ]{Ma trận tầm nhìn với $m = 6$ mảnh và $N = 5$ viewpoint. (a) Mỗi đường nối $v_j$ với $p_i$ khi $v_j$ nhìn thấy $p_i$. (b) Ma trận $A$ tương ứng, với $\Delta = 3$, $\nnz = 10$ và $\cover(1) = \{1, 2, 3\}$. Không viewpoint nào nhìn thấy $p_6$, nên $p_6 \notin \Pstar$ và $|\Pstar| = 5$}
+\label{fig:matrix}
+\end{figure}
+
+\section{Phase 1: Minimum Viewpoint Cover}
+\label{sec:phase1}
+
+\begin{problem}[Tập viewpoint phủ nhỏ nhất]
+\label{prob:setcover}
+Cho $A$ và $\Pstar$, tìm $S \subseteq V$ nhỏ nhất sao cho mỗi mảnh của $\Pstar$ được ít nhất một viewpoint của $S$ nhìn thấy:
+\begin{equation}
+\label{eq:ilp}
+\min_{x \in \{0,1\}^N} \ \sum_{j=1}^{N} x_j \qquad \text{với} \qquad \sum_{j=1}^{N} A_{ij}\, x_j \ge 1 \quad \forall\, p_i \in \Pstar .
+\end{equation}
+
+Nghiệm là $S = \{ v_j : x_j = 1 \}$, và giá trị tối ưu được ký hiệu là $\OPT$.
+\end{problem}
+
+Nới $x_j \in \{0,1\}$ thành $x_j \in [0,1]$ được LP với giá trị tối ưu $\OPT_{\mathrm{LP}}$. Mọi nghiệm nguyên là nghiệm của LP và $\OPT$ nguyên, nên $\lceil \OPT_{\mathrm{LP}} \rceil \le \OPT$. Đây là cận dưới dùng để đo optimality gap khi ILP không giải xong.
+
+\section{Phase 2: Tour over the Selected Viewpoints}
+\label{sec:phase2}
+
+Một \emph{đường bay an toàn} là một chuỗi đoạn bay được. Đoạn bay được là đoạn thẳng không đi qua ô nào của $C$, hoặc cạnh của lưới thô nối hai ô trống. Ô trống có tâm cách tâm mọi ô của $C$ ít nhất $r_{\text{path}}$ và, khi có mặt đất, không thấp hơn $z_g + r_{\text{path}}$ (Mục~\ref{sec:distance}).
+
+Cho $S$ và $v_0$, tour có $k = |S| + 1$ đỉnh. Khoảng cách $d$ giữa hai đỉnh là một trong hai loại:
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Euclid}: độ dài đoạn thẳng nối hai vị trí.
+  \item \emph{Đường bay}: độ dài của đường bay an toàn ngắn nhất nối hai vị trí.
+\end{itemize}
+
+\begin{problem}[Tour qua tập viewpoint]
+\label{prob:tsp}
+Cho $S$, $v_0$ và $d$, tìm hoán vị $\pi$ của $S$ có độ dài nhỏ nhất, với độ dài của tour là
+\begin{equation}
+\label{eq:tsp}
+L(\pi) = d(v_0, v_{\pi(1)}) + \sum_{t=1}^{k-2} d(v_{\pi(t)}, v_{\pi(t+1)}) + d(v_{\pi(k-1)}, v_0) .
+\end{equation}
+
+Giá trị tối ưu được ký hiệu là $\OPT_{\mathrm{TSP}}(S \cup \{v_0\})$, gọn là $\OPT_{\mathrm{TSP}}$.
+\end{problem}
+
+\begin{lemma}
+\label{lem:metric}
+Cả hai loại khoảng cách là metric trên tập viewpoint.
+\end{lemma}
+\begin{proof}
+Đối với khoảng cách Euclid, các tiên đề metric được thỏa mãn hiển nhiên từ tính chất của chuẩn Euclid. Xét khoảng cách theo đường bay. Theo Định nghĩa~\ref{def:viewpoint}, mọi viewpoint hợp lệ đều có đường bay an toàn tới $v_0$, do đó hai viewpoint bất kỳ luôn nối được với nhau qua $v_0$ và khoảng cách giữa chúng hữu hạn. Tính không âm và tính đối xứng suy ra trực tiếp từ việc mỗi đoạn bay được có độ dài không âm và đi được theo cả hai chiều, đồng thời chuỗi rỗng cho $d(u,u) = 0$. Cuối cùng, với ba viewpoint $u, w, v$ bất kỳ, ghép chuỗi ngắn nhất từ $u$ tới $w$ với chuỗi ngắn nhất từ $w$ tới $v$ được một chuỗi hợp lệ từ $u$ tới $v$ dài $d(u,w) + d(w,v)$. Vì $d(u,v)$ là độ dài ngắn nhất, ta có bất đẳng thức tam giác $d(u,v) \le d(u,w) + d(w,v)$.
+\end{proof}
+
+Các cận xấp xỉ của pha 2 (Mục~\ref{sec:tsp-bounds}) chỉ cần $d$ là metric, nên áp dụng cho cả hai loại khoảng cách.
+
+\section{The Joint Problem}
+\label{sec:joint}
+
+Chi phí thực của nhiệm vụ là thời gian bay cộng thời gian dừng chụp. Với vận tốc $v_{\text{flight}}$ không đổi và thời gian $t_{\text{hover}}$ cho mỗi lần chụp, chi phí quy về đơn vị độ dài là
+\begin{equation}
+\label{eq:joint}
+J(S, \pi) = L(\pi) + \lambda\, |S|, \qquad \lambda = v_{\text{flight}}\, t_{\text{hover}} \ge 0 .
+\end{equation}
+
+\begin{problem}[Bài toán gộp]
+\label{prob:joint}
+Cho $A$, $\Pstar$, metric $d$ trên $V \cup \{v_0\}$ và $\lambda \ge 0$, tìm $S \subseteq V$ phủ $\Pstar$ và tour $\pi$ qua $S \cup \{v_0\}$ để $J(S, \pi)$ nhỏ nhất. Giá trị tối ưu được ký hiệu là $J^{\star}$.
+\end{problem}
+
+Bài toán~\ref{prob:joint} là trường hợp riêng của bài toán covering tour~\cite{gendreau1997covering} với chi phí cố định cho mỗi đỉnh được thăm. Cách giải hai pha tối ưu theo thứ tự từ điển, $|S|$ trước rồi $L$; Mục~\ref{sec:decomposition} chứng minh cách này chỉ hợp lý khi $\lambda$ đủ lớn. Ví dụ ở Hình~\ref{fig:tradeoff} cho thấy tập phủ nhỏ nhất không cho chi phí nhỏ nhất khi $\lambda$ nhỏ.
+
+Bài toán~\ref{prob:joint} cũng là bản rời rạc của TSP with neighborhoods (Mục~\ref{sec:taxonomy}). Trong TSP with neighborhoods, mỗi phần tử bề mặt có một vùng gồm mọi vị trí nhìn thấy nó, và tour phải đi qua ít nhất một điểm của mỗi vùng. Bài toán gộp thay vùng liên tục của mảnh $p_i$ bằng tập hữu hạn $V_i = \{\, j \in V : p_i \in \cover(j) \,\}$ gồm các viewpoint lấy mẫu nhìn thấy nó, và $S$ phủ $\Pstar$ khi và chỉ khi $S$ chứa ít nhất một viewpoint của mỗi $V_i$. Có hai trường hợp:
+\begin{itemize}
+  \item Khi $\lambda = 0$, $J = L$, và Bài toán~\ref{prob:joint} chính là TSP with neighborhoods trên các vùng rời rạc $V_i$.
+  \item Khi $\lambda > 0$, mỗi viewpoint được thăm tốn thêm $\lambda$, là chi phí dừng chụp mà TSP with neighborhoods không có.
+\end{itemize}
+
+Do đó, sai số của cách giải hai pha (Mục~\ref{sec:decomposition}) được tính so với bản rời rạc này. Phần chênh lệch giữa bản rời rạc và bài toán liên tục do bước lấy mẫu viewpoint gây ra, không do cách tách hai pha.
+
+\section{Computational Complexity}
+\label{sec:hardness}
+
+Các chứng minh dưới đây quy dẫn từ hai bài toán NP-complete~\cite{karp1972reducibility}: \emph{Vertex Cover} (đồ thị $G$ có tập $K$ đỉnh chạm mọi cạnh hay không) và \emph{chu trình Hamilton} (đồ thị $G$ có chu trình đi qua mỗi đỉnh đúng một lần hay không).
+
+\begin{theorem}[\cite{karp1972reducibility}]
+\label{thm:sc-npc}
+Dạng quyết định của set cover, ``cho hệ tập $\{T_1, \dots, T_N\}$ trên tập phần tử $\mathcal{U}$ và số nguyên $K$, có $K$ tập phủ $\mathcal{U}$ hay không'', là NP-complete.
+\end{theorem}
+\begin{proof}
+Bài toán thuộc NP, vì với chứng chỉ là họ chỉ số $X$, việc kiểm tra $|X| \le K$ và kiểm tra mọi phần tử thuộc một $T_j$ với $j \in X$ mất thời gian tuyến tính. Để chứng minh tính NP-khó, ta quy dẫn từ Vertex Cover. Cho đồ thị $G = (U, E)$ và $K$, đặt $\mathcal{U} = E$ và với mỗi đỉnh $u$ một tập $T_u = \{e \in E : u \in e\}$; phép dựng mất $O(|U| + |E|)$, và Hình~\ref{fig:reductions}a cho một ví dụ.
+
+Nếu $X$ là vertex cover với $|X| = K$ thì mỗi cạnh $e = uw$ có một đầu mút, chẳng hạn $u$, thuộc $X$, và $e \in T_u$; vậy $\{T_u : u \in X\}$ là $K$ tập phủ $E$. Ngược lại, nếu $\{T_u : u \in X\}$ với $|X| = K$ phủ $E$ thì mỗi cạnh có một đầu mút thuộc $X$, tức $X$ là vertex cover gồm $K$ đỉnh.
+\end{proof}
+
+\begin{theorem}[\cite{dinur2014analytical,feige1998threshold}]
+\label{thm:sc-inapprox}
+Với mọi $\varepsilon > 0$, không có thuật toán thời gian đa thức nào xấp xỉ set cover trong hệ số $(1-\varepsilon)\ln n$, với $n$ là số phần tử, trừ khi $\mathrm{P} = \mathrm{NP}$.
+\end{theorem}
+
+Theo Định lý~\ref{thm:sc-inapprox}, cận $H(\Delta) \le \ln \Delta + 1$ của greedy (Định lý~\ref{thm:greedy}) gần như là tốt nhất có thể. Định lý không tự động áp dụng cho instance hình học, nhưng các bộ giải ở Chương~\ref{chap:design} chỉ dùng $A$ như một hệ tập tổng quát, nên trường hợp xấu nhất của set cover tổng quát là trường hợp cần xét.
+
+\begin{theorem}
+\label{thm:tsp-hard}
+Dạng quyết định của TSP metric, ``cho metric $d$ trên $n$ đỉnh và số $B$, có tour độ dài không quá $B$ hay không'', là NP-complete; dạng Euclid cũng NP-complete~\cite{papadimitriou1977euclidean}.
+\end{theorem}
+\begin{proof}
+Bài toán thuộc NP vì độ dài của một tour được tính trong $O(n)$. Ta quy dẫn từ chu trình Hamilton. Cho đồ thị $G = (U, E)$ với $|U| = n \ge 3$, đặt $d(u,w) = 1$ nếu $uw \in E$, $d(u,w) = 2$ nếu ngược lại, $d(u,u) = 0$ và $B = n$. Mọi khoảng cách khác 0 thuộc $\{1, 2\}$ nên $d(u,w) \le 2 \le d(u,x) + d(x,w)$, tức $d$ là metric; Hình~\ref{fig:reductions}b cho một ví dụ với $n = 5$. Mọi tour có đúng $n$ cạnh, mỗi cạnh dài ít nhất 1, nên tour dài không quá $n$ khi và chỉ khi mọi cạnh của nó thuộc $E$, tức tour là một chu trình Hamilton của $G$.
+\end{proof}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{illustrations/fig_reductions.pdf}
+\caption[Hai phép quy dẫn trên đồ thị nhỏ]{Hai phép quy dẫn trên đồ thị nhỏ. (a) Từ Vertex Cover sang set cover: mỗi đỉnh $u$ ứng với tập $T_u$ gồm các cạnh chạm $u$; vertex cover $\{b, d\}$ với $K = 2$ ứng với hai tập $T_b$, $T_d$ phủ $E$. (b) Từ chu trình Hamilton sang TSP metric với $n = 5$: $d = 1$ trên cạnh của $G$, $d = 2$ ở các cặp còn lại, và $B = n$. Tour dài 5 chỉ dùng cạnh của $G$, nên là một chu trình Hamilton}
+\label{fig:reductions}
+\end{figure}
+
+\begin{theorem}[\cite{sahni1976pcomplete}]
+\label{thm:tsp-inapprox}
+Với mọi hằng số $\alpha \ge 1$, không có thuật toán thời gian đa thức nào xấp xỉ TSP với trọng số tùy ý trong hệ số $\alpha$, trừ khi $\mathrm{P} = \mathrm{NP}$.
+\end{theorem}
+\begin{proof}
+Giả sử $\mathcal{A}$ là một thuật toán $\alpha$-xấp xỉ. Cho $G = (U, E)$ với $|U| = n$, đặt $d(u,w) = 1$ nếu $uw \in E$ và $d(u,w) = \alpha n + 1$ nếu ngược lại. Nếu $G$ có chu trình Hamilton thì $\OPT_{\mathrm{TSP}} = n$, và $\mathcal{A}$ trả về tour dài không quá $\alpha n$. Nếu không, mọi tour chứa một cạnh ngoài $E$ nên dài ít nhất $\alpha n + 1$. Như vậy, chỉ cần so sánh độ dài tour của $\mathcal{A}$ với $\alpha n$ là quyết định được bài toán chu trình Hamilton trong thời gian đa thức.
+\end{proof}
+
+Instance trong chứng minh trên vi phạm bất đẳng thức tam giác. Vì vậy, Bổ đề~\ref{lem:metric} là điều kiện cần cho mọi cận hệ số hằng ở pha 2.
+
+\begin{theorem}
+\label{thm:joint-hard}
+Bài toán~\ref{prob:joint} có hai tính chất sau:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item Bài toán là NP-hard với mọi $\lambda \ge 0$ cố định.
+  \item Với mọi $\varepsilon > 0$, không có thuật toán thời gian đa thức nào xấp xỉ bài toán trong hệ số $(1-\varepsilon)\ln |\Pstar|$, trừ khi $\mathrm{P} = \mathrm{NP}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Để chứng minh (a), ta quy dẫn từ TSP metric. Cho instance trên $\{u_0, \dots, u_N\}$, đặt $v_0 = u_0$, mỗi $u_j$ với $j \ge 1$ là một viewpoint $v_j$, giữ nguyên khoảng cách, và lấy $A$ là ma trận đơn vị cấp $N$. Tập phủ duy nhất là $S = V$, nên $J(S, \pi) = L(\pi) + \lambda N$. Hằng số $\lambda N$ không phụ thuộc $\pi$, nên lời giải tối ưu của bài toán gộp cho tour tối ưu của TSP.
+
+Đối với (b), ta dùng một phép quy dẫn từ set cover giữ nguyên tỉ số xấp xỉ. Cho hệ tập $\{T_1, \dots, T_N\}$ trên $n$ phần tử, tạo một mảnh cho mỗi phần tử và một viewpoint $v_j$ cho mỗi tập, với $A_{ij} = 1$ khi và chỉ khi phần tử $i$ thuộc $T_j$. Đặt mọi viewpoint, kể cả $v_0$, tại cùng một vị trí với các hướng khác nhau, nên $d \equiv 0$, và đặt $\lambda = 1$. Khi đó $J(S, \pi) = |S|$ với mọi $\pi$. Do đó, một thuật toán $\alpha$-xấp xỉ cho bài toán gộp cũng là một thuật toán $\alpha$-xấp xỉ cho set cover, và Định lý~\ref{thm:sc-inapprox} loại trừ $\alpha = (1-\varepsilon)\ln n$.
+\end{proof}
+
+Các viewpoint trùng vị trí trong ý (b) không phải trường hợp suy biến: UAV có thể đứng yên tại một vị trí và chụp theo nhiều hướng bằng cách xoay thân hoặc đổi góc ngẩng.
+
+\section{Simplifying Assumptions}
+\label{sec:assumptions}
+
+Mô hình dựa trên năm giả định. Ảnh hưởng của mỗi giả định được đo hoặc nêu trong phần hạn chế (Chương~\ref{chap:conclusion}).
+\begin{enumerate}[label=(G\arabic*),leftmargin=2.4em]
+  \item Một mảnh được xem là nhìn thấy khi điểm đại diện của nó được nhìn thấy. Độ phủ được chấm lại trên từng ô voxel để đo sai số của giả định này (Mục~\ref{sec:evaluation}).
+  \item UAV bay tới đúng vị trí của mỗi viewpoint, xoay thân tới đúng góc hướng $\psi$, và gimbal đặt camera đúng góc ngẩng $\varphi$. Sai số định vị và sai số bám hướng không được mô hình hóa.
+  \item Môi trường tĩnh, và mô hình đúng với công trình thực.
+  \item Camera theo mô hình lỗ kim ở Mục~\ref{sec:camera}, nên ảnh không méo và không mất nét. Chất lượng ảnh chỉ thể hiện qua $d_{\max}$ và $\theta_{\max}$: điểm ở quá xa hoặc bị nhìn quá xiên coi như không được chụp. Ánh sáng và nhòe do chuyển động không được mô hình hóa; độ chồng lặp giữa các viewpoint được đo (Mục~\ref{sec:metrics}) nhưng không phải ràng buộc của bài toán.
+  \item Chi phí bay tỉ lệ với độ dài đường bay cộng một chi phí cố định cho mỗi lần dừng chụp, là $\lambda$ trong~\eqref{eq:joint}. Thời gian xoay thân và gimbal không được tính (Mục~\ref{sec:metrics}).
+\end{enumerate}
