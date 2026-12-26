@@ -12,24 +12,29 @@ Phụ lục này liệt kê các lệnh tái lập mọi kết quả của báo 
     {\small\url{https://drive.google.com/file/d/161ZgLLUHCQ4q9mHbyJ0eq_rzP3AZ0tGZ/view}}
 \end{itemize}
 
-Cùng các lệnh này có trong tệp \texttt{README.md} của package \texttt{coverage\_path\_planning}. Trừ khi ghi khác, mọi lệnh chạy từ thư mục gốc của workspace, tức thư mục chứa \texttt{src/}.
+Các lệnh này cũng có trong tệp \texttt{README.md} ở thư mục gốc của kho mã. Ba lệnh sau chạy gộp Mục~\ref{sec:repro-requirements}, trừ các gói LaTeX, và Mục~\ref{sec:repro-build}: script \texttt{quick\_start.sh} cài gói, build, chạy unit test, lập kế hoạch của Christ với seed~1, in kết quả cạnh số liệu của báo cáo, rồi mở RViz để bay kế hoạch đó.
+
+\begin{lstlisting}[style=shell]
+sudo apt update && sudo apt install -y git
+git clone https://github.com/ThienNguyen15/Coverage_Path_planning.git \
+    ~/Coverage_Path_Planning
+cd ~/Coverage_Path_Planning && bash quick_start.sh
+\end{lstlisting}
+
+Các mục dưới đây ghi từng bước. Trừ khi ghi khác, mọi lệnh chạy từ thư mục gốc của workspace, tức thư mục chứa \texttt{src/}.
 
 \section{Requirements}
 \label{sec:repro-requirements}
 
-Kho apt của ROS~2 cần được thêm trước theo \href{https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html}{hướng dẫn cài đặt ROS~2 Jazzy}. Các công cụ Python chạy trong một môi trường ảo riêng, để không đụng tới Python của hệ thống mà ROS~2 dùng.
+Kho apt của ROS~2 cần được thêm trước theo \href{https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html}{hướng dẫn cài đặt ROS~2 Jazzy}.
 
 \begin{lstlisting}[style=shell]
 # ROS 2 Jazzy, build tools, C++ libraries and LaTeX (once)
-sudo apt install ros-jazzy-desktop ros-dev-tools \
-    ros-jazzy-ament-cmake-gtest libpcl-dev libeigen3-dev \
-    libyaml-cpp-dev libopenmpi-dev python3-venv \
+sudo apt install build-essential cmake curl git python3-venv \
+    python3-colcon-common-extensions ros-jazzy-desktop \
+    libpcl-dev libeigen3-dev libyaml-cpp-dev libopenmpi-dev \
     texlive-luatex texlive-latex-extra texlive-science \
     texlive-fonts-recommended latexmk
-
-# Python tools of the normalisation and statistics scripts (once)
-python3 -m venv ~/.venvs/coverage
-~/.venvs/coverage/bin/pip install numpy scipy matplotlib pillow open3d
 \end{lstlisting}
 
 Các số liệu của Chương~\ref{chap:experiments} và Chương~\ref{chap:extensions} được đo trên máy ở Bảng~\ref{tab:machine}. CPU và RAM được lấy từ tệp \nolinkurl{results/machine.txt} mà script benchmark ghi lúc chạy (Mục~\ref{sec:repro-bench}).
@@ -63,7 +68,7 @@ Mã nguồn của FC-Planner được clone vào \texttt{src/\_fc-planner\_}. Th
   \item Các đám mây điểm dùng để tính Coverage FC-method.
 \end{itemize}
 
-Script \texttt{install\_deps.sh} chuẩn bị các thư viện trong \texttt{third\_party/} của package và chỉ cần chạy một lần: HiGHS~1.16.1 và LKH được build từ mã nguồn, còn GCOPTER, dùng cho quỹ đạo trơn ở Mục~\ref{sec:trajectory}, chỉ gồm các tệp header. Mỗi tệp test trong \nolinkurl{build/coverage_path_planning/} cũng chạy được riêng, và tham số \texttt{--gtest\_filter} chọn một test case.
+Script \texttt{install\_deps.sh} chuẩn bị các thư viện trong \texttt{third\_party/} của package và chỉ cần chạy một lần: HiGHS~1.16.1 và LKH được build từ mã nguồn, còn GCOPTER, dùng cho quỹ đạo trơn ở Mục~\ref{sec:trajectory}, chỉ gồm các tệp header. Các công cụ Python chạy trong một môi trường ảo riêng, để không đụng tới Python của hệ thống mà ROS~2 dùng; tệp \texttt{requirements.txt} ghi phiên bản của từng gói. Mỗi tệp test trong \nolinkurl{build/coverage_path_planning/} cũng chạy được riêng, và tham số \texttt{--gtest\_filter} chọn một test case.
 
 \begin{lstlisting}[style=shell]
 git clone https://github.com/ThienNguyen15/Coverage_Path_planning.git \
@@ -73,12 +78,16 @@ git clone https://github.com/HKUST-Aerial-Robotics/FC-Planner.git \
     src/_fc-planner_
 git -C src/_fc-planner_ checkout 880c202     # commit of this report
 
+# Solvers and Python tools (once)
+bash src/coverage_path_planning/scripts/install_deps.sh
+python3 -m venv ~/.venvs/coverage
+~/.venvs/coverage/bin/pip install -r requirements.txt
+
 source /opt/ros/jazzy/setup.bash
-bash src/coverage_path_planning/scripts/install_deps.sh     # once
 colcon build --packages-select coverage_path_planning       # Release
-source install/setup.bash
 colcon test --packages-select coverage_path_planning
-colcon test-result --verbose    # 71 test cases in 9 programs, 0 failures
+# 80 tests, 0 failures: 71 test cases and the 9 programs that hold them
+colcon test-result --test-result-base build/coverage_path_planning
 
 # One test binary, or one test case of it
 build/coverage_path_planning/test_tsp
@@ -92,8 +101,9 @@ build/coverage_path_planning/test_visibility \
 Các đám mây ô đã chuẩn hóa nằm sẵn trong \texttt{fc\_planner\_models/}, nên bước này chỉ cần chạy lại khi muốn kiểm chứng Bảng~\ref{tab:normalisation}. Script~1 và~4 sinh lại các tệp; script~2 và~5 in kết quả kiểm chứng. Script~4 cũng là nơi loại các ô quay vào lòng ống của Pipe (Mục~\ref{sec:outer-side}).
 
 \begin{lstlisting}[style=shell]
+~/.venvs/coverage/bin/pip install open3d==0.19.0   # once
 cd src/coverage_path_planning/point_clouds_models
-PY=~/.venvs/coverage/bin/python3   # python3 with system-wide packages
+PY=~/.venvs/coverage/bin/python3
 $PY 1_prepare_target.py      --meshes pipe christ MBS  # surface
 $PY 2_verify_target.py       --meshes pipe christ MBS  # rays
 $PY 4_make_point_clouds.py   --meshes pipe christ MBS  # cells
@@ -267,8 +277,8 @@ Bảng~\ref{tab:sim-camera} & \textit{sim\_camera} \\ \hline
 Script \texttt{bench\_stats.py} đọc \nolinkurl{results/}, ghi các bảng LaTeX hoàn chỉnh vào \nolinkurl{src/report/tables/} và các hình vào \nolinkurl{src/report/figures/}. Bảng chưa có số liệu hiện ô [chờ] trong báo cáo, còn hình chưa có số liệu giữ bản vẽ gần nhất. Script in danh sách tệp đã ghi; khi đủ kết quả, danh sách có 27 tệp, gồm 18 bảng, 6 hình và ba con số cho ghi chú dưới Bảng~\ref{tab:comparison} và Bảng~\ref{tab:enhance-comparison}, và không còn dòng \texttt{[stats] waiting for the benchmark}. Script cũng ghi tên các quỹ đạo không được tính vì quá gần công trình; với số liệu của báo cáo, đó là hai quỹ đạo ở mức \num{0.5}~m/s của nhóm \mbox{\texttt{enhance\_photo\_speed}}. Script \texttt{compile\_report\_latex.sh} biên dịch báo cáo trong một thư mục tạm, chép tệp PDF về \nolinkurl{src/report/}, rồi xóa các tệp phụ của LaTeX, để thư mục báo cáo chỉ còn các tệp nguồn như khi mở trên Overleaf.
 
 \begin{lstlisting}[style=shell]
-PY=~/.venvs/coverage/bin/python3   # python3 with system-wide packages
-$PY src/coverage_path_planning/scripts/bench_stats.py
+~/.venvs/coverage/bin/python3 \
+    src/coverage_path_planning/scripts/bench_stats.py
 # Writes src/report/CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.pdf
 bash src/report/compile_report_latex.sh
 \end{lstlisting}
