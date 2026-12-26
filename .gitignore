@@ -24,13 +24,15 @@ src/coverage_path_planning/*_models/*/*_target.obj
 src/coverage_path_planning/*_models/*/*_0.2m.*
 src/coverage_path_planning/*_models/*/*.ply
 
-# Papers and assignment handouts, except the report and the figures it compiles with
+# Papers and assignment handouts, except the slides, the report and its figures
 *.pdf
+!src/Present Advanced Algorithms.pdf
 !src/report/CO5115_Advanced_Algorithms_CH01_Topic-7_NOOB.pdf
 !src/report/figures/*.pdf
 !src/report/illustrations/*.pdf
 
-# Personal notes next to the packages
+# Personal notes and the source of the slides next to the packages
+/src/*.pptx
 /src/*.docx
 /src/*.md
 /src/*.svg
